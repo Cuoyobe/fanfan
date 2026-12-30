@@ -20,7 +20,6 @@ import re
 
 ROOT = Path(__file__).resolve().parents[1]
 CARDS = []
-REFS = []
 SAUCES = {}
 TERMS = {
     '香': '小火煸到能闻到香味',
@@ -68,11 +67,6 @@ def group(category, method):
 
 def pathof(name):
     return f'{CATEGORY}/{name}.md'
-
-
-def reference(name, items, reason):
-    REFS.append(dict(path=pathof(name), name=name, category=CATEGORY,
-                     ingredients=items.split(), reason=reason))
 
 
 def amount_text(n):
@@ -207,8 +201,6 @@ for row in """
 """.strip().splitlines():
     title, facts = row.split(maxsplit=1)
     SAUCES[title] = facts.split()
-    reference(title, facts, '仅列出部分成分，缺少工序和比例。')
-reference('鸡油料', '成分未公开', '来源未提供配料表和制法。')
 
 group('炒菜', '炒')
 table("""
@@ -515,7 +507,6 @@ steam('咸蛋黄狮子头（蒸制版）',20,'蒸盘里放入:~预制咸蛋黄�
 steam('奥尔良鸡翅',20,'冷藏解冻:~预制奥尔良鸡翅 把鸡翅分开摆在盘上',note='此处选蒸制法，原料为已经腌好的鸡翅。')
 steam('松糕',10,'在蒸盘上隔开放入:~预制松糕')
 steam('梅菜扣肉',60,'碗中放入解冻好的:900预制虎皮扣肉 30老抽 80蚝油 20鸡精 翻动肉片让两面都挂上调味汁 把肉片逐片排在深碗里 铺入:~处理好的梅干菜',scale=4)
-reference('活珠子','凤凰蛋','仅有商用设备的时间，原料状态与家庭加工条件不明。')
 steam('珍珠糯米肉丸',15,'在蒸盘中隔开放入:4颗预制珍珠糯米肉丸')
 steam('番茄菌菇肉丸',6,'/10 小碗加入:750开水 125番茄汤膏 合 /1 在蒸碗铺入:100西红柿块 5个熟制肉丸 15菌菇 淋上调好的番茄汤约80克')
 card('白切鸡','/15 小碗放入:40生抽 200味极鲜酱油 200凉开水 50白砂糖 20葱花 10芝麻香油 合 /1 准备:~即食熟鸡 用熟食刀把鸡肉切成约1.5厘米宽的小块 码盘并淋入约30克调好的汁',method='拌')
@@ -568,9 +559,6 @@ for name, egg, salt, water in [('农家蒸蛋',650,20,1800),('虾仁蒸鸡蛋',6
          note='蒸至中心完全凝固，较深的碗需要适当延长时间。')
 
 group('饮品','冲调')
-for item in '东方树叶（335mL） 农夫山泉矿泉水（运动盖） 劲酒 摩登罐装可乐 摩登罐装芬达 摩登罐装雪碧 摩登零度可乐 精酿啤酒330mL 蒙牛纯牛奶（150mL） 雪花纯生啤酒（罐装）'.split():
-    reference(item,item,'包装饮料，仅有成品信息，不含制作方法。')
-reference('奶皮子酸奶','牛奶 稀奶油 白砂糖 炼乳 基料粉 菌粉','缺少若干包装规格和关键工艺条件，不提供家庭发酵步骤。')
 instant = '杯中放入:40即冲豆浆粉 倒入按包装建议温度准备的:270温开水 搅拌至没有干粉结块 放到适饮温度再喝'
 card('原味豆浆',instant,note='此处采用冲调方法。自磨可查看「原味豆浆（现磨版本）」。')
 card('原味豆浆（冲调版本）',instant)
@@ -586,9 +574,8 @@ card('鸡笼香柠檬茶','量取:100ml鸡笼香乌龙调味茶饮料 300ml冰�
 
 
 def validate(source=None):
-    entries = CARDS + REFS
-    paths = {r['path'] for r in entries}
-    assert len(paths) == len(entries) == 340
+    paths = {r['path'] for r in CARDS}
+    assert len(paths) == len(CARDS) == 288
     assert len({r['id'] for r in CARDS}) == len(CARDS)
     for recipe in CARDS:
         assert recipe['ingredients'] and recipe['steps'], recipe
@@ -598,8 +585,8 @@ def validate(source=None):
     if source:
         tree = {p.relative_to(source).as_posix() for p in source.glob('*/*.md')
                 if p.stem != 'README' and re.match('[一-鿿]',p.parent.name)}
-        if tree != paths:
-            raise ValueError(f'Missing paths: {tree-paths}; obsolete paths: {paths-tree}')
+        if not paths.issubset(tree):
+            raise ValueError(f'Unknown recipe sources: {paths-tree}')
 
 
 def main():
@@ -609,12 +596,11 @@ def main():
     validate(args.check_source)
     dest = ROOT/'data'
     dest.mkdir(parents=True,exist_ok=True)
-    for key, rows in [('hoc',CARDS), ('hoc_reference',REFS)]:
-        rows.sort(key=lambda item:item['path'])
-        with (dest/(key+'.json')).open('w',encoding='utf-8',newline='\n') as f:
-            json.dump(rows,f,ensure_ascii=False,indent=2)
-            f.write('\n')
-        print(key,len(rows))
+    CARDS.sort(key=lambda item:item['path'])
+    with (dest/'hoc.json').open('w',encoding='utf-8',newline='\n') as f:
+        json.dump(CARDS,f,ensure_ascii=False,indent=2)
+        f.write('\n')
+    print('hoc',len(CARDS))
 
 
 if __name__=='__main__':

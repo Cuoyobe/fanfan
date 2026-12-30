@@ -11,10 +11,10 @@ from pack import read, pack
 
 class CatalogueTest(unittest.TestCase):
     def test_offline_data(self):
-        pack()
+        self.assertEqual(set(pack()), {"dishes"})
         rows = read("fanfan") + read("htc") + read("hoc")
-        self.assertEqual([len(read(n)) for n in ['htc','hoc','hoc_reference']], [374,288,52])
-        self.assertEqual(len({d['path'] for d in read('hoc') + read('hoc_reference')}), 340)
+        self.assertEqual([len(read(n)) for n in ['htc','hoc']], [374,288])
+        self.assertEqual(len({d['path'] for d in read('hoc')}), 288)
         for d in rows:
             self.assertRegex(d["id"],r'^(ff|htc|hoc)-[a-z0-9]+$')
             for s in d['steps']:

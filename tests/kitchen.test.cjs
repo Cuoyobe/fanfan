@@ -11,15 +11,15 @@ const {dishes}=JSON.parse(fs.readFileSync(path.join(base,'app/src/main/assets/re
 function boot(){
  let now=1700000000000;
  const calls=[], events={}, storage=new Map(), node={innerHTML:'',classList:{add(){},remove(){}},dataset:{},querySelector(){return null;}};
- const host={version:()=>'1.2.0',keepAwake(){},startTimer:(...args)=>calls.push(['start',...args]),
+ const host={version:()=>'1.2.1',keepAwake(){},startTimer:(...args)=>calls.push(['start',...args]),
   stopTimer:()=>calls.push(['stop']),elapsed:until=>calls.push(['elapsed',until]),
   celebrate:()=>calls.push(['finish']),checkUpdate:()=>calls.push(['update']),stepFeedback:()=>calls.push(['buzz'])};
  const ctx=vm.createContext({window:{crypto:require('node:crypto').webcrypto,Kitchen:host,scrollTo(){},scrollY:0},
    document:{body:{...node,appendChild(){}},createElement:()=>({style:{},appendChild(){}}),getElementById:()=>node,addEventListener:(name,cb)=>events[name]=cb},
-   setTimeout(){},clearTimeout(){},Date:{now:()=>now},console,localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},dishes});
+   setTimeout(){},clearTimeout(){},Date:class extends Date{static now(){return now}},console,localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},dishes});
  const run=code=>vm.runInContext(code,ctx);
- run(js('icons')+'\n'+js('kitchen')+'\n'+js('planner')+'\n'+js('actions')+'\n'+js('scenes')+'\n'+js('app').replace(/\nload\(\);\s*$/,'')+
-  '\nrestore({dishes,reference:[]});');
+ run(js('icons')+'\n'+js('kitchen')+'\n'+js('planner')+'\n'+js('recommendations')+'\n'+js('actions')+'\n'+js('scenes')+'\n'+js('app').replace(/\nload\(\);\s*$/,'')+
+  '\nrestore({dishes});');
  const click=(action,arg)=>events.click({target:{closest:()=>({dataset:{action,arg}})}});
  return {run,calls,click,advance:n=>{now+=n;run('tick()');}};
 }
@@ -83,7 +83,7 @@ test('one title per dish, alias lookup, preserve v1.0 session without index migr
    assert.equal(run("all.filter(d=>d.name==='"+name+"').length"),1);
  }
  assert.equal(run("search(all,'米饭').some(d=>d.name==='电饭煲蒸米饭')"),true);
- run("const old=dishes.find(d=>d.name==='酸辣土豆丝'&&d.merge);favorites=[old.id,old.merge];historyIds=basket=[old.id];session={id:old.id,i:4,timer:null};restore({dishes,reference:[]});begin('resume')");
+ run("const old=dishes.find(d=>d.name==='酸辣土豆丝'&&d.merge);favorites=[old.id,old.merge];historyIds=basket=[old.id];session={id:old.id,i:4,timer:null};restore({dishes});begin('resume')");
  assert.equal(run("favorites.length===1&&historyIds[0]===old.merge&&basket[0]===old.merge&&dish.id===old.id&&session.i===4"),true);
 });
 test('prompts respect the active operation and never repeat in the same dish',()=>{
@@ -223,5 +223,72 @@ test('negations, finished tasks, saved countdowns and less common operations',()
  }
  assert.equal(run("['不要加盐','切勿向热糖液加水','无需额外倒油','不必继续翻炒'].every(t=>!analyzeStep({ingredients:[]},t).scene)"),true);
  assert.equal(run(`(()=>{const d=all.find(x=>x.name==='糖醋排骨');const i=sequence(d).findIndex(s=>s.text.includes('切勿采用中火'));
-   session={id:d.id,i,timer:{left:1200,end:0}};restore({dishes,reference:[]});return i>=0&&session.i===i&&!session.timer})()`),true);
+   session={id:d.id,i,timer:{left:1200,end:0}};restore({dishes});return i>=0&&session.i===i&&!session.timer})()`),true);
+});
+
+test('local day rotates 27 covers, persists swaps, refreshes after resume',()=>{
+ const {run,click,advance}=boot();
+ run('draw()');
+ const first=run('todayPick().id');
+ click('hero');
+ const second=run('todayPick().id');
+ assert.notEqual(first,second);
+ run('restore({dishes})');
+ assert.equal(run('todayPick().id'),second);
+ const cycle=new Set();
+ for(let n=0;n<27;n++){
+   run('window.onKitchenResume()');
+   assert.equal(run('shownDay===localDay()'),true);
+   cycle.add(run('todayPick().id'));
+   advance(86400000);
+ }
+ assert.equal(cycle.size,27);
+ assert.equal(run('todayPick().id'),second);
+});
+test('local views are ordered, bounded and exclude recently seen cards and the cover',()=>{
+ const {run,click}=boot();
+ const cards=()=>run('homeCards(todayPick()).map(d=>d.id).join(",")');
+ const before=cards();
+ const [a,b]=before.split(',');
+ click('dish',a);click('back');click('dish',b);click('back');
+ const after=cards();
+ assert.equal(run('viewed.join(",")'),[b,a].join(','));
+ assert.equal(new Set(after.split(',')).size,8);
+ assert.equal(run('homeCards(todayPick()).every(d=>!viewed.includes(d.id)&&d!==todayPick())'),true);
+ click('dish',a);click('back');
+ assert.equal(run('viewed.join(",")'),[a,b].join(','));
+ run('restore({dishes})');
+ assert.equal(run('viewed.join(",")'),[a,b].join(','));
+ assert.equal(cards(),cards());
+ run('all.slice(0,40).forEach(recordView)');
+ assert.equal(run('viewed.length'),24);
+ assert.equal(run('homeCards(todayPick()).length'),8);
+});
+test('finish clears only this dish and its active legacy variant, retaining the basket',()=>{
+ const {run,click}=boot();
+ click('dish','ff-boil');click('basket','ff-boil');click('tick','ff-boil:0');click('tick','ff-egg:0');
+ click('start','prep');click('back');
+ assert.equal(run('checked["ff-boil:0"]'),true);
+ click('start','resume');run('jump(sequence(dish).length)');
+ assert.equal(run('page'), 'done');
+ assert.equal(run("JSON.stringify(read('checked',{}))"),'{"ff-egg:0":true}');
+ assert.equal(run('basket.join()'),'ff-boil');
+ run("dish=dishes.find(d=>d.merge);session={id:dish.id,i:0};checked[dish.id+':0']=checked[dish.merge+':2']=true;finish()");
+ assert.equal(run('Object.keys(checked).join()'),'ff-egg:0');
+});
+test('method sheet, timer labels, compact picker cards and no retail search',()=>{
+ const {run,click}=boot();
+ click('catalog');
+ assert.equal(run('page'), 'home');
+ assert.equal(run('overlay.innerHTML.match(/class="cat"/g).length'),12);
+ click('method','炒');
+ assert.equal(run('method'), '炒');
+ assert.doesNotMatch(run('mine()+about()+results()'),/商品索引|data-action="ref"/);
+ click('tab','lucky');
+ assert.match(run('lucky()'),/制作简单/);
+ assert.doesNotMatch(run('lucky()'),/道可选|所有做法|少步骤/);
+ run('window.devicePixelRatio=3');
+ assert.equal(run("all.every(d=>{picker.item=d;const size=Number(luckyCard().match(/--dish:(\\d+)px/)[1]);return size*3<=(d.large>=0||d.feature>=0?405:164)})"),true);
+ click('dish','ff-boil');click('start','prep');click('jump','7');
+ assert.match(run('cook()'),/minusTime.+<svg.+加快半分钟.+addTime.+<svg.+再给半分钟/);
 });

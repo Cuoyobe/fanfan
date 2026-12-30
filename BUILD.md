@@ -35,10 +35,10 @@ python tools/build.py --signing-dir ../signing
 
 脚本使用 [AAPT2](https://developer.android.com/tools/aapt2) 编译资源与清单，用 javac 编译 Java 8 源码，由 [D8](https://developer.android.com/tools/d8) 生成 DEX，再用 [zipalign](https://developer.android.com/tools/zipalign) 对齐并用 [apksigner](https://developer.android.com/tools/apksigner) 签名。签名后会检查对齐、签名、包名、版本、启动入口、基础资源与 ZIP 完整性。以脚本成功退出和本次输出的 SHA-256 为准，失败时旧构建文件可能仍在。
 
-以 1.2.0 为例，构建成功后得到两个文件。
+以 1.2.1 为例，构建成功后得到两个文件。
 
-- `build/fanfan-1.2.0.apk` 是可安装的签名包。
-- `build/fanfan-1.2.0.apk.sha256` 记录 SHA-256 和对应文件名。
+- `build/fanfan-1.2.1.apk` 是可安装的签名包。
+- `build/fanfan-1.2.1.apk.sha256` 记录 SHA-256 和对应文件名。
 
 首次发行签名证书的 SHA-256 指纹为 `bda9a16e4ca5db831a728fabba693b198bca0e93cc242b22b0a68b06cf5b2c3a`。在构建日志的 `Signer #1 certificate SHA-256 digest` 一行核对。每个不同的 APK 有各自的文件哈希，同一签名证书的指纹保持不变。
 
@@ -46,10 +46,15 @@ python tools/build.py --signing-dir ../signing
 
 1. 同时更新根目录 `version.properties` 中的 `versionName` 和 `versionCode`。例如从 `1.0.0`、`1` 升至 `1.0.1`、`2`。版本名固定为三段数字，版本号为单调递增的正整数。
 2. 核对菜谱和前端资源，运行仓库的测试，再用原始签名构建。核对证书指纹、APK 文件名和版本号。
-3. 在测试设备上验证首次安装和覆盖升级。建议检查离线搜索、烹饪页、前后台计时、完成提醒、收藏与更新入口。若已安装 Android SDK Platform Tools，可执行 `adb install -r build/fanfan-1.2.0.apk`，将文件名换为待测版本。
-4. 用与构建内容一致的提交创建 Git 标签，例如 `v1.2.0`。将同一次构建的 APK 与校验文件上传至正式 GitHub Release，并填写更新说明。保留历史发行版，版本有误时递增版本号重新发布。
+3. 在测试设备上验证首次安装和覆盖升级。建议检查离线搜索、烹饪页、前后台计时、完成提醒、收藏与更新入口。若已安装 Android SDK Platform Tools，可执行 `adb install -r build/fanfan-1.2.1.apk`，将文件名换为待测版本。
+4. 用与构建内容一致的提交创建 Git 标签，例如 `v1.2.1`。将同一次构建的 APK 与校验文件上传至正式 GitHub Release，并填写更新说明。保留历史发行版，版本有误时递增版本号重新发布。
 
 
 ## 目录与配图维护
 
 新增或移除菜谱后，同时更新 `data/catalogue.json` 的 ID、名称、图集位置及必要的合并目标。按 49 格一张图为新食材补充 `data/ingredients.json` 和对应 WebP。运行 `python tools/pack.py` 检查缺图和重复名称。保留既有 ID，避免破坏历史进度。
+
+
+## 可选的界面回归
+
+先运行 `python tools/pack.py` 生成离线数据。如果本机已安装 `playwright-core`，可将环境变量 `CHROMIUM` 设为 Chromium 或 Edge 可执行文件的绝对路径，再执行 `node tests/interaction.cjs`。测试拦截页面请求，直接从本地资源目录读取文件。此项不参与 APK 打包。

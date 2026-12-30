@@ -80,18 +80,26 @@ function settle(){
  save('recent',p.recent);
  feedback();refresh();
 }
+// Keep small atlas tiles at native resolution even on high-density phones.
+function tableSetting(d){
+ const density=window.devicePixelRatio||1;
+ const pixels=d.large>=0||d.feature>=0?405:164;
+ const size=Math.min(160,Math.floor(pixels/density));
+ const side=Math.min(44,Math.floor(134/density));
+ const sides=Array.from(new Set(d.pics)).slice(0,2).map(id=>ingredientPic(d,d.pics.indexOf(id),'sidepic')).join('');
+ return '<div class="place-setting '+(size<=86?'small-plate':'')+'" style="--dish:'+size+'px;--side:'+side+'px" aria-hidden="true">'+
+   '<div class="sides">'+sides+'</div><div class="plate">'+imageBox(d,'rollpic')+'</div><i class="sticks"></i></div>';
+}
 function luckyCard(){
  const d=picker.item;
  if(!d)return '';
- const inner=imageBox(d,'rollpic')+'<div class="rollInfo"><strong>'+safe(d.name)+'</strong><small>'+labels[d.method]+' · '+d.ingredients.length+' 项备料 · '+d.steps.length+' 步</small></div>';
+ const inner=tableSetting(d)+'<div class="rollInfo"><strong>'+safe(d.name)+'</strong><small>'+labels[d.method]+' · '+d.ingredients.length+' 项备料 · '+d.steps.length+' 步</small></div>';
  return picker.rolling?'<div class="ticket moving">'+inner+'</div>':btn('dish',inner,'ticket stopped',d.id);
 }
 function lucky(){
  const p=picker;
- const filter=[p.method&&labels[p.method],p.text].filter(Boolean).join(' · ');
- return '<div class="picktitle"><h1>今天吃什么</h1>'+btn('limits',icon('list',18)+'筛选','shuffle')+'</div>'+
- '<div class="pickmodes">'+[['','全部'],['quick','少步骤'],['fav','我的收藏']].map(x=>chip('mode',x[1],x[0],x[0]===p.mode)).join('')+'</div>'+
- '<div class="poolcount"><span>'+safe(filter||'所有做法')+'</span><i></i>'+p.pool.length+' 道可选</div>'+
+ return '<div class="picktitle"><h1>今天吃什么</h1>'+btn('limits',icon('list',18)+'筛选','shuffle'+(p.method||p.text?' filtered':''))+'</div>'+
+ '<div class="pickmodes">'+[['','全部'],['quick','制作简单'],['fav','我的收藏']].map(x=>chip('mode',x[1],x[0],x[0]===p.mode)).join('')+'</div>'+
  (!p.item?empty(p.mode==='fav'?'没有符合条件的收藏':'换个食材试试')+btn('clearLimits','看看全部','secondary'):
  '<div class="deck '+(p.rolling?'':'landed')+'"><div id="dishSlot">'+luckyCard()+'</div></div>'+
  '<div class="pickactions">'+(p.rolling?btn('settle','<i></i>停！','primary stop'):

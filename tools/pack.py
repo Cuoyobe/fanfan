@@ -1,7 +1,7 @@
 """Assemble the offline catalogue and validate every record before packaging."""
 import json
 from photos import matcher
-from presentation import advice_table, present, readable
+from presentation import advice_table, present
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -13,7 +13,6 @@ def read(name):
 
 def pack():
     dishes = read("fanfan") + read("htc") + read("hoc")
-    ref = read("hoc_reference")
     index = read("catalogue")
     ingredients = read("ingredients")
     photo = matcher(ingredients)
@@ -26,8 +25,6 @@ def pack():
         for i, name in enumerate(sheet["dishes"]):
             assert name not in detail
             detail[name] = j*9+i
-    for item in ref:
-        item["ingredients"] = [readable(x) for x in item["ingredients"]]
     by_id = {d["id"]: d for d in dishes}
     assert set(index) == set(by_id), "Update catalogue.json when adding recipes"
     seen = set()
@@ -66,10 +63,10 @@ def pack():
         if d["source"] != "ff":
             assert d["path"].endswith(".md") and ".." not in d["path"].split("/"), d["name"]
     assert set(detail) <= titles
-    data = {"dishes":dishes, "reference":ref}
+    data = {"dishes":dishes}
     OUT.write_text(json.dumps(data,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
     active = [d for d in dishes if "merge" not in d]
-    print(f"{len(active)} recipes, {len(dishes)-len(active)} legacy, {len(ref)} references, "
+    print(f"{len(active)} recipes, {len(dishes)-len(active)} legacy, "
           f"{sum(len(d['steps']) for d in active)} cooking steps, "
           f"{sum('seconds' in s for d in active for s in d['steps'])} timers")
     return data

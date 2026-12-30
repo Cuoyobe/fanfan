@@ -3,14 +3,12 @@ const paths = {
  search:'M20 20l-5-5M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0',
  back:'M14 5l-7 7 7 7', right:'M9 5l7 7-7 7', arrow:'M4 12h16m-7-7 7 7-7 7',
  down:'M5 9l7 7 7-7', close:'M6 6l12 12M18 6 6 18',
- plus:'M5 12h14M12 5v14', check:'M4 12l5 5 11-11',
+ minus:'M5 12h14', plus:'M5 12h14M12 5v14', check:'M4 12l5 5 11-11',
  heart:'M12 21S2 15 2 8.5C2 2 9 1.5 12 6c3-4.5 10-4 10 2.5C22 15 12 21 12 21Z',
  timer:'M20 13a8 8 0 1 1-16 0 8 8 0 1 1 16 0M10 2h4M12 9v4l3 1M18 7l2-2',
  clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 6v6l4 2',
  play:'M7 4v16l13-8Z', pause:'M8 5v14M16 5v14',
  restart:'M4 4v6h6M4 10a8.5 8.5 0 1 1 .5 6',
- flame:'M12 2C14 7 6 8 9 13c1-1 3-2 4-5 11 11-3 18-8 10C1 11 11 7 12 2Z',
- book:'M12 6c-2-2-6-3-10-2v15c4-1 7 0 10 2 3-2 6-3 10-2V4c-4-1-8 0-10 2v15',
  recipes:'M3 13h18C19 22 5 22 3 13ZM2 13h20M5 12a7 7 0 0 1 14 0M10 3h4M12 3v2M9 21h6',
  cart:'M5 8h14l2 12H3L5 8ZM9 10V6a3 3 0 0 1 6 0v4M9 15l2 2 4-4',
  person:'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21c0-10 16-10 16 0Z',
@@ -20,7 +18,6 @@ const paths = {
  download:'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
  link:'M14 3h7v7M21 3 11 13M9 5H4v15h15v-5',
  star:'M12 2c0 6-4 10-10 10 6 0 10 4 10 10 0-6 4-10 10-10-6 0-10-4-10-10Z',
- trash:'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7'
 };
 function icon(name, size=22, filled=false) {
  return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="'+(filled?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[name]+'"/></svg>';
