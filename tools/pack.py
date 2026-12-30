@@ -1,6 +1,7 @@
 """Assemble the offline catalogue and validate every record before packaging."""
 import json
 from photos import matcher
+from presentation import advice_table, present, readable
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,6 +17,17 @@ def pack():
     index = read("catalogue")
     ingredients = read("ingredients")
     photo = matcher(ingredients)
+    buying = advice_table()
+    large = json.loads((ROOT / "docs/detail-images.json").read_text("utf8"))
+    detail = {}
+    for j, sheet in enumerate(large):
+        assert sheet["file"] == f"detail{j}.webp" and (OUT.parent / sheet["file"]).exists()
+        assert len(sheet["dishes"]) == 9
+        for i, name in enumerate(sheet["dishes"]):
+            assert name not in detail
+            detail[name] = j*9+i
+    for item in ref:
+        item["ingredients"] = [readable(x) for x in item["ingredients"]]
     by_id = {d["id"]: d for d in dishes}
     assert set(index) == set(by_id), "Update catalogue.json when adding recipes"
     seen = set()
@@ -42,6 +54,10 @@ def pack():
     for d in dishes:
         assert d["id"] not in seen and d["method"] in METHODS, d["name"]
         seen.add(d["id"])
+        assert all(0 <= i < len(ingredients) for i in d["pics"]), d["name"]
+        present(d, ingredients, buying)
+        if d["name"] in detail:
+            d["large"] = detail[d["name"]]
         assert d["steps"] and d["ingredients"] and d["name"].strip(), d["name"]
         assert all(isinstance(x, str) and x.strip() for x in d["ingredients"]), d["name"]
         for s in d["steps"]:
@@ -49,6 +65,7 @@ def pack():
             assert 0 <= s.get("seconds",0) <= 604800, (d["name"],s)
         if d["source"] != "ff":
             assert d["path"].endswith(".md") and ".." not in d["path"].split("/"), d["name"]
+    assert set(detail) <= titles
     data = {"dishes":dishes, "reference":ref}
     OUT.write_text(json.dumps(data,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
     active = [d for d in dishes if "merge" not in d]

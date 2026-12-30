@@ -18,3 +18,9 @@ Single photographic sprite atlas for an offline Chinese cookbook. A square divid
 步骤字体使用 [资源圆体 CN Medium 0.990](https://github.com/CyanoHao/Resource-Han-Rounded/releases/tag/v0.990) 的子集，重新命名为 FanFan Rounded，随包保留 [SIL OFL 1.1 与版权信息](../app/src/main/assets/ofl.txt)。未包含的字符回退至系统字体。
 
 滑尺的纵深、刻线与按钮反馈参考 [SmartisanClock-Revived](https://github.com/Mangi-11/SmartisanClock-Revived) 的设计思路。界面以 CSS 和 JavaScript 独立实现，刻度仅显示当前计时进度。
+
+## v1.2.0
+
+沿用暖色近景的配图风格，增加两张九宫格图集，分别是 `detail0.webp` 和 `detail1.webp`。共 18 道菜，顺序见[详情图索引](detail-images.json)。加上首版的 9 张图，27 道菜可使用较大的原图。其余菜谱沿用原有图集，详情页按像素密度与可用宽度限制展示尺寸。
+
+50 类动作和状态示意使用本地 SVG 和 CSS 绘制，包含金属、陶瓷和木质器具。没有引入第三方动图库。动效采用有限次循环，系统开启减少动态效果时展示静态示意。[设计与检查记录](MOTIONS.md)

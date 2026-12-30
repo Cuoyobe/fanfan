@@ -1,0 +1,32 @@
+[
+  {
+    "file": "detail0.webp",
+    "dishes": [
+      "家常水煮蛋",
+      "可乐鸡翅",
+      "回锅肉",
+      "宫保鸡丁",
+      "水煮肉片",
+      "糖醋排骨",
+      "糖醋里脊",
+      "鱼香肉丝",
+      "红烧茄子"
+    ],
+    "prompt": "A single square asset, a strict 3 by 3 photographic sprite atlas of 9 distinct appetizing Chinese homestyle dishes. Exactly nine equal SQUARE photos with perfectly straight joints at 1/3 and 2/3, edge to edge, no gaps, no borders, no extra panels. NO typography, text, symbols, digits or labels anywhere. Sharp professional food photography, warm golden daylight coming from the left, handmade pale ceramic dishes on warm light wooden dining table, viewed from 45 degrees above. Each picture shows a large close-up of a finished dish, centered in its square and filling the frame. Crisp detailed food texture, in focus, ready for a tight horizontal crop. Top row left to right: 家常水煮蛋 · white hard boiled eggs halved, firm yellow yolks | 可乐鸡翅 · lacquered soy cola glazed chicken wings | 回锅肉 · Sichuan twice-cooked pork slices with green garlic. Middle row: 宫保鸡丁 · chicken cubes peanuts dried chili | 水煮肉片 · poached pork slices in red chili broth | 糖醋排骨 · glossy sweet sour short pork ribs. Bottom row: 糖醋里脊 · crisp pork strips coated orange-red sweet sour sauce | 鱼香肉丝 · julienned pork, carrot and black fungus | 红烧茄子 · glossy aubergine pieces with purple skin."
+  },
+  {
+    "file": "detail1.webp",
+    "dishes": [
+      "水煮鱼",
+      "辣椒炒肉",
+      "葱油拌面",
+      "蒜蓉西兰花",
+      "白灼虾",
+      "油焖大虾",
+      "煎饺",
+      "茶叶蛋",
+      "太阳蛋"
+    ],
+    "prompt": "A single square asset, a strict 3 by 3 photographic sprite atlas of 9 distinct appetizing Chinese homestyle dishes. Exactly nine equal SQUARE photos with perfectly straight joints at 1/3 and 2/3, edge to edge, no gaps, no borders, no extra panels. NO typography, text, symbols, digits or labels anywhere. Sharp professional food photography, warm golden daylight coming from the left, handmade pale ceramic dishes on warm light wooden dining table, viewed from 45 degrees above. Each picture shows a large close-up of a finished dish, centered in its square and filling the frame. Crisp detailed food texture, in focus, ready for a tight horizontal crop. Top row left to right: 水煮鱼 · Sichuan sliced white fish in red chili broth | 辣椒炒肉 · thin sliced pork and long green pepper pieces | 葱油拌面 · brown noodles with crisp scallion strips. Middle row: 蒜蓉西兰花 · vibrant steamed broccoli florets with minced garlic | 白灼虾 · whole orange prawns with intact shells | 油焖大虾 · whole prawns with red glossy sauce. Bottom row: 煎饺 · crisp golden brown pan-fried Chinese dumplings | 茶叶蛋 · marbled peeled boiled tea eggs | 太阳蛋 · golden sunny-side-up fried egg."
+  }
+]

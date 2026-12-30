@@ -1,7 +1,7 @@
 'use strict';
 const app=document.getElementById('app'), overlay=document.getElementById('overlay');
 const native=window.Kitchen;
-const version=native?native.version():'1.1.1';
+const version=native?native.version():'1.2.0';
 const read=(k,v)=>{try{return JSON.parse(localStorage.getItem('ff.'+k))||v;}catch(e){return v;}};
 function save(k,v){try{localStorage.setItem('ff.'+k,JSON.stringify(v));}catch(e){notice('本机没有可用存储空间，进度未保存');}}
 let all=[], refs=[], byId={}, page='home', dish, hero=0, from=[], query='', method='', source='', maxRows=30;
@@ -51,6 +51,7 @@ function tile(index,sheet,cls,n=7){
  return '<div class="photo '+cls+'" aria-hidden="true" style="--sheet:url('+sheet+'.webp);--grid:'+(100*n)+'%;--x:'+pos(index%n)+';--y:'+pos(Math.floor(index/n))+'"></div>';
 }
 function imageBox(d,cls=''){
+ if(d.large>=0)return tile(d.large%9,'detail'+Math.floor(d.large/9),cls,3);
  if(d.feature>=0)return tile(d.feature,'food',cls,3);
  return tile(d.photo%49,'d'+Math.floor(d.photo/49),cls);
 }
@@ -84,7 +85,7 @@ function home(){
  const featured=names.map(n=>all.find(d=>d.name===n)).filter(Boolean);
  const pick=featured[hero%featured.length];
  const cards=featured.filter(d=>d.id!==pick.id);
- return '<div class="brand"><h1>'+logo+'饭饭</h1>'+btn('random',icon('shuffle',18)+'今天吃什么','shuffle')+'</div>'+
+ return '<div class="brand"><h1>'+logo+'饭饭</h1></div>'+
  btn('search',icon('search')+'搜菜名、食材或做法','searchbar')+resume()+
  '<div class="hero">'+btn('dish',imageBox(pick,'full')+'<span class="shade-photo"></span><span class="feature">'+icon('star',16,true)+'今日推荐</span><div class="covertext"><strong>'+safe(pick.name)+'</strong><span>'+labels[pick.method]+'<em>·</em>'+pick.ingredients.length+' 项备料<em>·</em>'+pick.steps.length+' 步</span></div>','hero-open',pick.id)+
  btn('hero',icon('restart',16)+'换一道','swap')+heart(pick,'onphoto')+'</div>'+
@@ -124,8 +125,16 @@ function ingredientList(d) {
 function attribution(d){return d.source==='ff'?'<small>饭饭原创 · 家庭版</small>':btn('original',sources[d.source]+' · 查看原文 '+icon('link',16),'plain',original(d.source,d.path));}
 function detail(){
  const d=dish, started=session&&(byId[session.id].merge||session.id)===d.id, cart=basket.includes(d.id);
- return head('菜谱详情',heart(d))+imageBox(d,'banner')+'<h1 class="dish-name">'+safe(d.name)+'</h1>'+
- '<small class="meta">'+subtitle(d)+'</small>'+
+ const large=d.large>=0||d.feature>=0;
+ const density=window.devicePixelRatio||1, width=window.innerWidth||375;
+ const wide=large&&(Math.min(680,width)-40)*density<585;
+ const title='<h1 class="dish-name">'+safe(d.name)+'</h1><small class="meta">'+subtitle(d)+'</small>';
+ // 176px originals get a compact portrait, never a full-width stretch.
+ const size=Math.max(74,Math.min(large?174:132,Math.floor((large?410:171)/density),Math.round(width*(large ? .42 : .34))));
+ const cover=wide?imageBox(d,'banner')+title:
+   '<div class="dish-summary" style="--portrait:'+size+'px">'+imageBox(d,'portrait')+'<div>'+title+'</div></div>';
+ return head('菜谱详情',heart(d))+cover+
+ (d.warning?'<p class="warning">'+safe(d.warning)+'</p>':'')+
  (d.intro?'<p>'+safe(d.intro)+'</p>':'')+(d.notes?'<details '+(d.source==='hoc'?'open':'')+'><summary>制作前须知</summary><p>'+safe(d.notes)+'</p></details>':'')+
  section('备料清单','basket',cart?'已加入清单':'＋ 加入清单',d.id)+ingredientList(d)+
  '<div class="detail-source">'+attribution(d)+'</div>'+
@@ -195,14 +204,17 @@ function cook(){
  const d=dish, steps=sequence(d), i=session.i, s=steps[i], tip=advice(d,s);
  const phase=s.buy?'选购与备料':s.seconds?'计时步骤':'动手制作';
  const pic=s.buy?ingredientPic(d,i,'buyphoto'):'';
+ const action=s.buy?null:analyzeStep(d,s.text,s);
+ const timed=s.seconds||session.timer;
+ const scene=action?illustrate(action,!!timed):'';
  return '<header class="head">'+btn('back',icon('close'),'round','','保存并退出')+'<h2>'+safe(d.name)+'</h2>'+btn('steps',icon('list'),'round','','步骤目录')+'</header>'+
  '<div class="progress"><div style="width:'+((i+1)*100/steps.length)+'%"></div></div>'+
  '<div class="step-header"><span>'+phase+'</span><b>'+(i+1)+' <small>/ '+steps.length+'</small></b></div>'+
  '<div class="stepcard"><div class="stepbody">'+pic+
- '<h1 class="instruction '+(s.text.length>40?'long':'')+'">'+safe(s.text)+'</h1></div>'+
+ '<h1 class="instruction '+(s.text.length>40?'long':'')+'">'+(action?highlight(s.text,action):safe(s.text))+'</h1></div>'+scene+
  (s.seconds||session.timer?timerView(s):'')+
  (tip?'<aside><h3>'+icon('bulb',20)+safe(tip[0])+'</h3>'+safe(tip[1])+'</aside>':'')+
- '<div class="minor extras">'+(s.buy?btn('jump','直接烹饪','plain',d.ingredients.length):btn('ingredients',icon('cart',17)+' 用料','plain'))+'</div></div>'+
+ (s.buy?'<div class="minor extras">'+btn('jump','直接烹饪','plain',d.ingredients.length)+'</div>':'')+'</div>'+
  '<div class="bar cookbar">'+(i>0?btn('jump',icon('back',26),'previous',i-1,'上一步'):'')+
  btn('advance',i===steps.length-1?'完成，开饭！'+icon('check'):'完成，下一步'+icon('arrow'),'primary')+'</div>';
 }
@@ -235,7 +247,7 @@ function jump(i,confirmed=false){
    progress.animate([{width:(oldStep+1)*100/list.length+'%'},{width:progress.style.width}],{duration:240,easing:'ease-out'});
    const ghost=prev;
    // Old content is visual only. Never allow duplicate timer IDs or focusable controls.
-   ghost.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'));
+   ghost.querySelectorAll('#clock,#strip').forEach(node=>node.removeAttribute('id'));
    ghost.querySelectorAll('button').forEach(node=>node.tabIndex=-1);
    ghost.setAttribute('aria-hidden','true');
    ghost.style.cssText='position:fixed;z-index:2;pointer-events:none;top:'+oldTop.top+'px;left:'+oldTop.left+'px;width:'+oldTop.width+'px';
@@ -340,7 +352,7 @@ function updateChecks(key){
 }
 function chooseItem(key){
  const p=key.split(':'), x=byId[p[0]].ingredients[Number(p[1])];
- modal(ingredientPic(byId[p[0]],Number(p[1]),'buyphoto')+'<h2>'+safe(x)+'</h2><p>'+safe(buyTip(x))+'</p>'+btn('dismiss','知道了','secondary'));
+ modal(ingredientPic(byId[p[0]],Number(p[1]),'buyphoto')+'<h2>'+safe(x)+'</h2><p>'+safe(buyTip(byId[p[0]],Number(p[1])))+'</p>'+btn('dismiss','知道了','secondary'));
 }
 // Freeze the visible option the instant the finger touches Stop.
 document.addEventListener('pointerdown',e=>{
@@ -360,7 +372,6 @@ document.addEventListener('click',e=>{
  case 'back':window.appBack();break;
  case 'tab':if(v==='lucky'){startPicker(true);break;}query='';method='';source='';goto(v,false);break;
  case 'hero':hero++;refresh();break;
- case 'random':startPicker(true);break;
  case 'mode':picker.mode=v;startPicker(true);break;
  case 'settle':settle();break;
  case 'again':startPicker(false);break;
@@ -394,7 +405,6 @@ document.addEventListener('click',e=>{
  case 'pick':chooseItem(v);break;
  case 'start':begin(v);break;
  case 'resume':dismiss();begin('resume');break;
- case 'ingredients':modal('<h2>本菜用料</h2>'+ingredientList(dish));break;
  case 'steps':stepSheet();break;
  case 'advance':
    if(!session||page!=='cook'||Date.now()<nextAllowed) break;
@@ -432,7 +442,12 @@ function restore(data){
    delete checked[key];
  }
  save('basket',basket);save('likes',favorites);save('history',historyIds);save('checked',checked);
- if(session&&session.timer&&session.timer.started==null)session.timer.started=true;
+ if(session&&session.timer&&byId[session.id]){
+   // A corrected warning may no longer have a countdown. Keep its step index.
+   const current=sequence(byId[session.id])[session.i];
+   if(!current||!current.seconds){resetTimer();save('session',session);}
+   else if(session.timer.started==null)session.timer.started=true;
+ }
 }
 async function load(){
  try{

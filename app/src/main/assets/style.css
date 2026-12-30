@@ -21,9 +21,8 @@ main>h1{margin:0 0 22px}
 .brand{margin:1px 0 16px}
 .brand h1{font-size:29px;letter-spacing:1px;font-weight:900}
 .brand svg{margin-right:7px}
-.shuffle,.feature,.swap{font-size:13px;font-weight:600;border-radius:30px;padding:8px 13px;display:flex;align-items:center}
-.shuffle{background:var(--pale);color:#b8461e;min-height:38px}
-.shuffle svg,.swap svg,.feature svg,.timerbtn svg,.extras svg{margin-right:6px}
+.feature,.swap{font-size:13px;font-weight:600;border-radius:30px;padding:8px 13px;display:flex;align-items:center}
+.swap svg,.feature svg,.timerbtn svg,.extras svg{margin-right:6px}
 .searchbar{justify-content:flex-start;flex:1;min-width:0;width:100%;color:#8a8077;background:var(--soft);border:1px solid #eee9e0;border-radius:16px;height:48px;padding:0 15px;font-size:15px;text-align:left}
 .searchbar svg{margin-right:10px;color:#73685d}
 .searchbar input{outline:none;flex:1;min-width:0;color:var(--ink);width:100%;height:100%;font-size:16px}
@@ -251,3 +250,118 @@ aside h3{font-size:16px}
 }
 @media(max-height:660px){.rollpic{height:29vh}.pickmodes{margin-top:13px}.poolcount{margin:11px 0}.step-header{margin:11px 0}.stepcard{padding-top:12px}.timer{margin-top:10px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.confetti{display:none}}
+
+/* Keep the native photo crop instead of enlarging small atlas cells. */
+.dish-summary{display:flex;align-items:center;margin:2px 0 20px}
+.dish-summary>div:last-child{min-width:0;flex:1}
+.dish-summary .meta{margin:8px 0 0;line-height:1.7}
+.dish-summary .dish-name{font-size:25px}
+.portrait{width:124px;height:124px;width:var(--portrait,124px);height:var(--portrait,124px);flex:none;border-radius:22px;margin-right:17px}
+.photo.portrait:before,.photo.banner:before{transform:translateY(-50%) scale(1.025)}
+.warning{padding:10px 13px;border-radius:14px;color:#8b491b;background:#fff1dd}
+.instruction{font-size:30px;line-height:1.52;letter-spacing:.15px}
+.instruction strong{font-size:1.18em;font-weight:500;display:inline;vertical-align:baseline}
+.instruction{line-break:strict}
+.dish-summary .meta{font-size:13px}
+.dish-summary .meta em:last-child{display:block;font-size:0;margin:0}
+.instruction .verb{color:#bd4016;white-space:nowrap;display:inline-block;max-width:100%}
+.instruction .object{color:#24664b}
+.instruction .object:not(.wrap){white-space:nowrap}
+.instruction.long strong{font-size:1.1em}
+.motion{display:flex;align-items:center;justify-content:center;height:173px;height:clamp(126px,24vh,221px);max-height:65vw;margin:8px 0;background:radial-gradient(ellipse closest-side,#fff2d9 0%,#fff9ee 65%,#fff 100%);border-radius:23px}
+.motion svg{width:100%;height:100%;max-width:355px;overflow:visible}
+.motion .vapor{animation:vapor 2.6s ease-out 4 both}
+.motion .bubble{animation:bubble 1.85s ease-out 5 both}
+.motion .lid{animation:lid 3.1s ease-in-out 3}
+.motion .mix{transform-origin:150px 93px;animation:mix 1.4s ease-in-out 6}
+.motion .shake{transform-origin:151px 58px;animation:shake 1.75s ease-in-out 5}
+.motion .grain{animation:grain .94s ease-in 9 both}
+.motion .tilt{transform-origin:139px 49px;animation:tilt 2.6s ease-in-out 3}
+.motion .stream{transform-origin:139px 49px;animation:stream 2.6s ease-in-out 3}
+.motion .ripple{transform-origin:150px 101px;animation:ripple 1.35s ease-out 6}
+.motion .blade{transform-origin:90px 60px;animation:blade 1.55s ease-in-out 5}
+.motion .slice{transform-origin:161px 122px;animation:slice 1.55s ease-in-out 5}
+.motion .toss{transform-box:fill-box;transform-origin:50% 50%;animation:toss 1.95s ease-in-out 4}
+.motion .wok{transform-origin:225px 110px;animation:wok 1.95s ease-in-out 4}
+.motion .running{stroke-dasharray:13 4;animation:running 1s linear 8}
+.motion .bob{animation:bob 1.65s ease-in-out 5}
+@keyframes vapor{0%{opacity:0;transform:translateY(10px)}40%{opacity:.48}100%{opacity:0;transform:translate(6px,-19px)}}
+@keyframes bubble{0%{opacity:0;transform:translateY(4px)}55%{opacity:.86}100%{opacity:0;transform:translateY(-21px)}}
+@keyframes lid{0%,18%{transform:translateY(-17px)}53%,95%{transform:translateY(2px)}100%{transform:none}}
+@keyframes mix{0%,100%{transform:translateX(-20px) rotate(-10deg)}28%{transform:translate(0,3px)}50%{transform:translateX(20px) rotate(9deg)}76%{transform:translate(0,-6px)}}
+@keyframes shake{0%,50%,100%{transform:translateX(-15px) rotate(8deg)}25%,75%{transform:translateX(12px) rotate(-9deg)}}
+@keyframes grain{0%{opacity:0;transform:translateY(-10px)}24%,74%{opacity:1}100%{transform:translateY(25px);opacity:0}}
+@keyframes tilt{0%,100%{transform:rotate(-22deg)}36%,70%{transform:rotate(9deg)}}
+@keyframes stream{0%,12%,95%,100%{transform:scaleY(0)}35%,75%{transform:scaleY(1)}}
+@keyframes ripple{from{opacity:1;transform:scale(.53)}to{opacity:0;transform:scale(1.18)}}
+@keyframes blade{0%,100%{transform:translateY(0)}25%{transform:rotate(-6deg) translateY(-10px)}47%,56%{transform:translateY(33px) rotate(4deg)}}
+@keyframes slice{0%,42%{transform:translateX(-7px)}65%,88%{transform:translateX(4px) rotate(21deg)}}
+@keyframes toss{0%,23%,74%,100%{transform:none}48%{transform:translate(7px,-43px) rotate(137deg)}}
+@keyframes wok{0%,62%,100%{transform:none}20%{transform:translateY(2px) rotate(-1deg)}33%{transform:translate(-6px,-6px) rotate(5deg)}}
+@keyframes running{to{stroke-dashoffset:-68}}
+@keyframes bob{50%{transform:translateY(3px)}}
+@media(max-width:360px){.instruction{font-size:27px}.instruction.long{font-size:24px}.dish-summary .dish-name{font-size:22px}.portrait{margin-right:12px}}
+@media(max-height:670px){.motion{height:126px}.stepbody{margin-top:0}}
+/* Android 10's original WebView does not understand clamp(). */
+.motion.compact{height:12vh;min-height:64px;max-height:118px;margin:0 auto}
+.stepbody>.buyphoto{animation:photo-arrival .55s ease-out}
+.motion .split{animation:split 2.2s ease-in-out 4}
+.motion .yolk{animation:yolk 2.2s ease-in-out 4;transform-origin:150px 45px}
+.motion .tipper{animation:tipper 2.2s ease-in-out 4}
+.motion .fall,.motion .scatter,.motion .drip{animation:scatter 2.2s ease-in 4}
+.motion .drip{animation-duration:1.6s;animation-iteration-count:5}
+.motion .tumble{animation:tumble 1.5s ease-in-out 5}
+.motion .shimmy{animation:shimmy 1s ease-in-out 8;transform-origin:150px 91px}
+.motion .twinkle{animation:twinkle 1.8s ease-in-out 5}
+.motion .scoop{animation:scoop 2.6s ease-in-out 3}
+.motion .land{animation:set-down 1.7s ease-out 3}
+.motion .searching{animation:searching 2.8s ease-in-out 3}
+.motion .probe{animation:probe 2.8s ease-in-out 3}
+.motion .dial-on,.motion .dial-low,.motion .dial-off{transform-box:fill-box;transform-origin:center;animation:dial 1.9s ease-in-out 2 both}
+.motion .dial-low{animation-name:dial-low}
+.motion .dial-off{animation-direction:reverse}
+.motion .flame{animation:flame .8s ease-in-out 10}
+.motion .fire-off,.motion .fire-low{transform-origin:150px 82px;animation:fire-out 2.6s ease-out 2 both}
+.motion .fire-low{animation-name:fire-low}
+.motion .open{animation:uncover 2.7s ease-in-out 3 both}
+.motion .turnover{transform-origin:150px 98px;animation:turnover 2.1s ease-in-out 4}
+.motion .breeze{animation:breeze 2.5s ease-in-out 3}
+.motion .spin{animation:frost 5s linear 2}
+.motion .flap{transform-origin:150px 104px;animation:flap 2s ease-in-out 4}
+.motion .knead,.motion .knead-fruit{transform-origin:150px 123px;animation:knead 1.6s ease-in-out 5}
+.motion .knead-fruit{transform-origin:150px 52px}
+.motion .press{animation:press-food 1.6s ease-in-out 5}
+.motion .brush,.motion .sweep{animation:brush 1.9s ease-in-out 4}
+.motion .sweep{animation-name:sweep}
+.motion .delay1{animation-delay:-.16s}
+.motion .delay2{animation-delay:-.32s}
+.motion .delay3{animation-delay:-.48s}
+@keyframes photo-arrival{from{opacity:.5;transform:scale(.94)}}
+@keyframes split{0%,8%,100%{transform:translateX(5px)}36%,76%{transform:translateX(-20px) rotate(29deg)}}
+@keyframes yolk{0%,15%,98%,100%{transform:scaleY(.1);opacity:0}35%,62%{transform:scaleY(1);opacity:1}82%{transform:translateY(13px) scaleY(.8);opacity:0}}
+@keyframes tipper{0%,100%{transform:rotate(-12deg)}35%,75%{transform:rotate(17deg)}}
+@keyframes scatter{0%,20%{opacity:0;transform:translate(-5px,-45px)}30%{opacity:1}60%,88%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes tumble{0%,100%{transform:translateX(-8px)}50%{transform:translate(8px,-5px)}}
+@keyframes shimmy{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+@keyframes twinkle{50%{opacity:.18}}
+@keyframes scoop{0%,100%{transform:translateY(19px)}40%,70%{transform:translate(8px,-11px)}}
+@keyframes set-down{from{opacity:0;transform:translateY(-21px)}45%,100%{opacity:1;transform:none}}
+@keyframes searching{0%,100%{transform:translate(-20px,14px)}50%{transform:translate(19px,-5px)}}
+@keyframes probe{50%{transform:translateY(9px)}}
+@keyframes dial{0%,10%{transform:rotate(-104deg)}58%,100%{transform:rotate(51deg)}}
+@keyframes dial-low{0%,10%{transform:rotate(61deg)}58%,100%{transform:rotate(-40deg)}}
+@keyframes flame{50%{transform:scale(.85,.7)}}
+@keyframes fire-out{0%,12%{transform:none}45%,100%{transform:scaleY(0)}}
+@keyframes fire-low{0%,12%{transform:none}45%,100%{transform:scaleY(.48)}}
+@keyframes uncover{0%,15%{transform:none}62%,100%{transform:translate(28px,-23px)}}
+@keyframes turnover{0%,24%{transform:none}50%{transform:translateY(-36px) scaleY(.18)}75%,100%{transform:rotateX(180deg)}}
+@keyframes breeze{0%{opacity:0;transform:translateX(-19px)}40%,60%{opacity:1}100%{transform:translateX(36px);opacity:0}}
+@keyframes frost{to{transform:rotate(120deg)}}
+@keyframes flap{50%,80%{transform:scaleY(.34)}}
+@keyframes knead{50%{transform:scale(1.14,.65)}}
+@keyframes press-food{0%,100%{transform:translateY(-7px)}40%,65%{transform:translateY(15px)}}
+@keyframes brush{0%,100%{transform:translateX(-40px)}50%{transform:translateX(40px)}}
+@keyframes sweep{0%,100%{transform:translateX(-20px)}50%{transform:translate(17px,13px)}}
+@media(max-height:670px){.motion.compact{height:66px}}
+@media(prefers-reduced-motion:reduce){.motion .fire-off{opacity:0}.motion .open{transform:translate(28px,-23px)}}
+@media(prefers-reduced-motion:reduce){.motion *{animation:none!important}}

@@ -42,7 +42,7 @@ function nextPreview(){
  // Decode one atlas ahead instead of holding the full catalogue in memory.
  if(next&&window.Image){
    p.preload=new window.Image();
-   p.preload.src=next.feature>=0?'food.webp':'d'+Math.floor(next.photo/49)+'.webp';
+   p.preload.src=next.large>=0?'detail'+Math.floor(next.large/9)+'.webp':next.feature>=0?'food.webp':'d'+Math.floor(next.photo/49)+'.webp';
  }
 }
 function stopLoop(){

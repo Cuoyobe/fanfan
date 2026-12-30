@@ -11,14 +11,14 @@ const {dishes}=JSON.parse(fs.readFileSync(path.join(base,'app/src/main/assets/re
 function boot(){
  let now=1700000000000;
  const calls=[], events={}, storage=new Map(), node={innerHTML:'',classList:{add(){},remove(){}},dataset:{},querySelector(){return null;}};
- const host={version:()=>'1.0.0',keepAwake(){},startTimer:(...args)=>calls.push(['start',...args]),
+ const host={version:()=>'1.2.0',keepAwake(){},startTimer:(...args)=>calls.push(['start',...args]),
   stopTimer:()=>calls.push(['stop']),elapsed:until=>calls.push(['elapsed',until]),
   celebrate:()=>calls.push(['finish']),checkUpdate:()=>calls.push(['update']),stepFeedback:()=>calls.push(['buzz'])};
  const ctx=vm.createContext({window:{crypto:require('node:crypto').webcrypto,Kitchen:host,scrollTo(){},scrollY:0},
    document:{body:{...node,appendChild(){}},createElement:()=>({style:{},appendChild(){}}),getElementById:()=>node,addEventListener:(name,cb)=>events[name]=cb},
    setTimeout(){},clearTimeout(){},Date:{now:()=>now},console,localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},dishes});
  const run=code=>vm.runInContext(code,ctx);
- run(js('icons')+'\n'+js('kitchen')+'\n'+js('planner')+'\n'+js('app').replace(/\nload\(\);\s*$/,'')+
+ run(js('icons')+'\n'+js('kitchen')+'\n'+js('planner')+'\n'+js('actions')+'\n'+js('scenes')+'\n'+js('app').replace(/\nload\(\);\s*$/,'')+
   '\nrestore({dishes,reference:[]});');
  const click=(action,arg)=>events.click({target:{closest:()=>({dataset:{action,arg}})}});
  return {run,calls,click,advance:n=>{now+=n;run('tick()');}};
@@ -34,7 +34,7 @@ test('full offline catalogue, names, ingredient aliases, techniques and sources'
  assert.equal(run('all.every(d=>sequence(d).length===d.steps.length+d.ingredients.length)'),true);
  assert.equal(run('all.every(d=>row(d).length>50)'),true);
  assert.equal(run('names.every(n=>all.some(d=>d.name===n))'),true);
- assert.match(run("buyTip('鸡蛋 2 个')"),/裂纹/);
+ assert.match(run("buyTip(byId['ff-egg'],0)"),/裂纹/);
  assert.match(run("safe('<img src=x>')"),/^&lt;img/);
  assert.match(run("timeText(420)"),/^07:00$/);
  assert.equal(run("timeText(3601)"),'1:00:01');
@@ -133,4 +133,95 @@ test('half-minute steps preserve deadline fraction, honor boundaries and do not 
  click('timer');advance(361000);click('minusTime');assert.equal(run('remaining()'),29);
  advance(29000);click('addTime');assert.equal(run('remaining()'),30);
  advance(30100);assert.equal(calls.filter(x=>x[0]==='elapsed').length,2);
+});
+test('buying advice belongs to individual ingredients, never to cooking cards',()=>{
+ const {run}=boot();
+ for(const [name,pattern] of [['鸡蛋',/裂纹/],['蚝油',/蚝汁/],['大米',/碎米/],['白糖',/细砂糖/],['盐',/细粒食盐/]]){
+   const note=run("(()=>{const d=all.find(d=>d.ingredients.some(x=>x.startsWith('"+name+" ')));return buyTip(d,d.ingredients.findIndex(x=>x.startsWith('"+name+" ')))})()");
+   assert.match(note,pattern);
+ }
+ assert.equal(run("dishes.every(d=>d.buying.length===d.ingredients.length&&d.buying.every(Boolean))"),true);
+ assert.equal(run("dishes.every(d=>d.hints.filter(Boolean).length<=2 && d.hints.every((t,i)=>!t||!d.hints[i+1]))"),true);
+ assert.equal(run("dishes.every(d=>d.hints.filter(Boolean).every(t=>!/购买|选购|保质期|挑选|摊主|商家|买来|蛋盒/.test(t.join(''))))"),true);
+ assert.equal(run("planAdvice({name:'鸡蛋',ingredients:['鸡蛋'],steps:[{text:'倒入蛋液',tip:'如何挑选鸡蛋'}]})[0]"),null);
+ assert.equal(run("skillAt({name:'鱼'},'取出已腌好的鱼，倒掉腌汁')"),-1);
+});
+test('tomato eggs from shopping to pan, single navigation entry and no ingredient button',()=>{
+ const {run,click}=boot();
+ assert.doesNotMatch(run('home()'),/今天吃什么|data-action="random"/);
+ assert.equal(run("(tabs().match(/今天吃什么/g)||[]).length"),1);
+ click("dish","htc-2130948c0fd2");click("start","buy");click("jump","1");
+ assert.match(run("cook()"),/蛋盒/);
+ click("jump","11");
+ assert.match(run("cook()"),/class="verb">加入<\/strong>一克<strong class="object">盐<\/strong>/);
+ assert.match(run("cook()"),/motion-season/);
+ click("jump","13");assert.match(run('cook()'),/motion-whisk/);
+ click("jump","14");assert.match(run("cook()"),/看油面/);
+ click("jump","15");
+ assert.match(run('cook()'),/motion-pour/);
+ assert.match(run('cook()'),/class="verb">倒入<\/strong><strong class="object">蛋液/);
+ assert.doesNotMatch(run('cook()'),/选购|蛋盒|挑选|用料|<aside|data-action="ingredients"/);
+ assert.equal(run("dish.hints.filter(Boolean).length"),1);
+ assert.equal(run("sequence(dish).every((s,i)=>{session.i=i;return !/data-action=\x22ingredients|本菜用料/.test(cook())})"),true);
+});
+test('step highlighting preserves text, quantity and escaping; drawings match actions',()=>{
+ const {run}=boot();
+ assert.equal(run("dishes.every(d=>d.steps.every(s=>highlight(s.text,analyzeStep(d,s.text)).replace(/<[^>]+>/g,'')===safe(s.text)))"),true);
+ assert.match(run("highlight('加入一克盐 <img>',analyzeStep({ingredients:[]},'加入一克盐 <img>'))"),/&lt;img&gt;/);
+ for (const [t,k] of [['切成小块','chop'],['烧开水','boil'],['盖上锅盖','lid'],['翻炒均匀','fry'],['清洗小葱','rinse'],['不要加盐',''],['取出煮好的鸡蛋','lift'],['把腌好的鱼取出','lift'],['倒入糖醋汁','pour']]){
+   assert.equal(run("analyzeStep({ingredients:[]},'"+t+"').scene"),k,t);
+ }
+ assert.equal(run("all.every(d=>{dish=d;return detail().includes(d.large>=0||d.feature>=0?'photo banner':'photo portrait')})"),true);
+});
+test('every shopping card and every cooking card renders, including saved legacy routes',()=>{
+ const {run}=boot();
+ const report=run(`(()=>{
+   const drawings=new Set();
+   let motions=0,preps=0,timers=0,legacy=0;
+   for(const d of dishes){
+     dish=d;
+     const cards=sequence(d);
+     for(let i=0;i<cards.length;i++){
+       const s=cards[i];
+       session={id:d.id,i,timer:null};
+       const html=cook();
+       const fail=reason=>{throw new Error(d.id+' / '+i+' '+s.text+' / '+reason)};
+       if(/data-action="ingredients"|本菜用料/.test(html))fail('unexpected ingredients button');
+       if(s.buy){
+         if(!html.includes('buyphoto')||html.includes('motion-')||html.includes('role="timer"'))fail('shopping layout');
+         if(!d.merge)preps++;
+         continue;
+       }
+       const a=analyzeStep(d,s.text,s);
+       if(!a.verb||!html.includes('class="verb"'))fail('missing action or state');
+       if(!a.scene||!html.includes('motion-'+a.scene+'"')&&!html.includes('motion-'+a.scene+' compact"'))fail('missing scene');
+       if(/undefined|NaN/.test(html)||html.split('class="motion motion-').length!==2)fail('drawing');
+       if(html.includes('role="timer"')!==!!s.seconds||html.includes(' compact"')!==!!s.seconds)fail('timer');
+       if(/备料建议|挑选|蛋盒|去菜市场|保质期|购买|选购/.test(html))fail('shopping content');
+       if(highlight(s.text,a).replace(/<[^>]+>/g,'')!==safe(s.text))fail('text changed');
+       if(d.merge)legacy++;
+       else{drawings.add(a.scene);motions++;if(s.seconds)timers++;}
+     }
+   }
+   return [preps,motions,timers,drawings.size,legacy].join('/');
+ })()`);
+ assert.equal(report,'4715/9965/1244/50/815');
+});
+test('negations, finished tasks, saved countdowns and less common operations',()=>{
+ const {run}=boot();
+ for(const [name,text,k] of [
+   ['清蒸生蚝','蒸 3 分钟','steam'],['柠檬水','称 40','weigh'],['小炒脆笋','五花肉片','add'],
+   ['西红柿炒鸡蛋','打入碗中','crack'],['尖椒炒牛肉','腌制时放入的姜片','prep'],
+   ['糖醋排骨','切勿采用中火','inspect'],['卤菜','切勿向热糖液','inspect'],
+   ['酒酿醪糟','不可剧烈摇晃','inspect'],['长岛冰茶','伏特加','pour'],
+   ['山西炒西红柿酱','不要一次加入','inspect']
+ ]){
+   assert.equal(run(`(()=>{const d=all.find(x=>x.name==='${name}');const s=d.steps.find(x=>x.text.includes('${text}'));return analyzeStep(d,s.text,s).scene})()`),k,name+' '+text);
+ }
+ for(const [text,scene] of [['加清水浸泡约 1 小时','soak'],['盖好冷藏腌制约 20 分钟。','marinate'],['加入土豆，盖上锅盖中火煮 15 分钟','boil'],['加入盐后继续翻炒 30 秒','fry']]){
+   assert.equal(run("analyzeStep({ingredients:[]},'"+text+"',{seconds:30}).scene"),scene);
+ }
+ assert.equal(run("['不要加盐','切勿向热糖液加水','无需额外倒油','不必继续翻炒'].every(t=>!analyzeStep({ingredients:[]},t).scene)"),true);
+ assert.equal(run(`(()=>{const d=all.find(x=>x.name==='糖醋排骨');const i=sequence(d).findIndex(s=>s.text.includes('切勿采用中火'));
+   session={id:d.id,i,timer:{left:1200,end:0}};restore({dishes,reference:[]});return i>=0&&session.i===i&&!session.timer})()`),true);
 });

@@ -29,8 +29,12 @@ class CatalogueTest(unittest.TestCase):
         self.assertEqual(len({x['name'] for x in shown}), 603)
         self.assertEqual(sum(len(x['ingredients']) for x in shown), 4715)
         self.assertEqual(sum(len(x['steps']) for x in shown), 9965)
-        self.assertEqual(sum(bool(s.get('seconds')) for x in shown for s in x['steps']), 1251)
+        self.assertEqual(sum(bool(s.get('seconds')) for x in shown for s in x['steps']), 1244)
         self.assertEqual(len({x['photo'] for x in shown}), 603)
+        ribs = next(d for d in shown if d['name'] == '糖醋排骨')
+        warning = next(s for s in ribs['steps'] if s['text'].startswith("切勿采用中火"))
+        self.assertNotIn("seconds", warning)
+        self.assertEqual(warning['cue'], "inspect")
         read_names = read('ingredients')
         for row in shown:
             self.assertTrue(all(0 <= v < len(read_names) for v in row['pics']), row['name'])
@@ -45,6 +49,21 @@ class CatalogueTest(unittest.TestCase):
                              ('鸡蛋 2 个','鸡蛋'),('生抽 5 克','生抽'),('鸡精 1 克','鸡精')]:
             self.assertEqual(read_names[photo(term)],expect)
 
+    def test_shopping_and_display(self):
+        from presentation import readable
+        self.assertEqual(readable("加入1g盐"), "加入一克盐")
+        self.assertEqual(readable("10 mL、0.5–1g、2.5kg、15s、3cm、⅛ cup"), "10毫升、0.5–1克、2.5千克、15秒、3厘米、⅛杯")
+        rows = pack()["dishes"]
+        self.assertEqual(sum("large" in d for d in rows if not d.get("merge")),18)
+        for d in rows:
+            self.assertEqual(len(d["ingredients"]),len(d["buying"]))
+            self.assertTrue(all(d["buying"]))
+            for step in d["steps"]:
+                self.assertNotIn("tip",step)
+                self.assertNotRegex(step["text"],r"挑选|购买|选购|摊主|保质期|去菜市场")
+            for text in d["ingredients"]+[s["text"] for s in d["steps"]]:
+                self.assertNotRegex(text,r"(?i)[0-9¼½⅛]\s*(?:kg|mg|ml|g|cm|mm|l|s|cc|cup|w|°c|°f)(?![a-z])")
+
     def test_quantities(self):
         dishes = {d['name']:d for d in read('htc')}
         eggs = dishes['西红柿炒鸡蛋']['steps']
@@ -52,7 +71,8 @@ class CatalogueTest(unittest.TestCase):
         self.assertTrue(any(s.get('seconds') == 420 for s in dishes['韩国麻药鸡蛋']['steps']))
         self.assertTrue(any(s.get('seconds') == 600 for s in dishes['清蒸鲈鱼']['steps']))
         for text, expected in [('蒸 7 分钟',420), ('小火 30 秒',30), ('煮半小时',1800),
-                               ('30–40 分钟',1800),('七分熟',0),('1 分钟 30 秒',90),
+                               ('30–40 分钟',1800),('七分熟',0),('一分为二',0),('不再十分黏手',0),('肥瘦三七分',0),
+                               ('两分(0.6厘米)厚的片',0),('切勿采用中火长时间炖煮 20 分钟',0),('1 分钟 30 秒',90),
                                ('1.5 小时',5400),('撒入盐 5 克',0)]:
             self.assertEqual(duration(text),expected,text)
 

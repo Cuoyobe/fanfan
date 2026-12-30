@@ -368,7 +368,10 @@ def duration(text: str) -> int:
             continue
         if re.search(r"(?:每隔?|间隔|超过|不要超过|剩余|提前|倒数)\s*$", text[:m.start()]):
             continue
-        if unit == "分" and re.match(r"(?:之|钟|熟|批|次|大小|等|进行)", text[m.end():]):
+        if re.search(r"(?:切勿|禁止|不要|请勿|不可)[^，。；,]*$", text[:m.start()]):
+            continue
+        if unit == "分" and (re.match(r"(?:之|钟|熟|批|次|大小|等|进行|为|黏|粘|[（(])", text[m.end():])
+                              or (m[1] == "三七" and text[:m.start()].endswith("肥瘦"))):
             continue
         if re.match(r"(?:之?后|过去了|时取出)", text[m.end():]) and m.start() == 0:
             continue
