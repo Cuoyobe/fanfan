@@ -126,9 +126,17 @@ final class Updates {
     }
 
     @SuppressWarnings("deprecation")
-    private Signature[] signers(PackageInfo p) {
-        if (Build.VERSION.SDK_INT >= 28) return p.signingInfo.getApkContentsSigners();
-        return p.signatures;
+    private Signature[] signers(PackageInfo p) throws IOException {
+        Signature[] result;
+        if (Build.VERSION.SDK_INT >= 28) {
+            if (p.signingInfo == null) throw new IOException();
+            result = p.signingInfo.getApkContentsSigners();
+        } else {
+            result = p.signatures;
+        }
+        if (result == null || result.length == 0) throw new IOException();
+        for (Signature signer : result) if (signer == null) throw new IOException();
+        return result;
     }
 
     @SuppressWarnings("deprecation")
@@ -144,9 +152,12 @@ final class Updates {
         if (!expected.equals(hex.toString())) throw new IOException();
         int flags = Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
         PackageInfo now = installed(flags);
-        PackageInfo next = app.getPackageManager().getPackageArchiveInfo(apk.getPath(), flags);
+        // Android 10's archive parser collects certificates only with GET_SIGNATURES.
+        // Still compare the current APK signers on API 28+, never a historical signer.
+        PackageInfo next = app.getPackageManager().getPackageArchiveInfo(
+                apk.getPath(), flags | PackageManager.GET_SIGNATURES);
         if (next == null || !app.getPackageName().equals(next.packageName) || !version.equals(next.versionName)
-                || next.versionCode <= now.versionCode || signers(now).length == 0 ||
+                || next.versionCode <= now.versionCode ||
                 !Arrays.equals(signers(now), signers(next))) throw new IOException();
     }
 
@@ -156,14 +167,17 @@ final class Updates {
         toast("下载中，请保持饭饭打开");
         worker.execute(() -> {
             File tmp = null;
+            String error = "安装包下载未完成。请检查网络或稍后重试。";
             try {
                 tmp = File.createTempFile("release", ".apk", app.getCacheDir());
                 try (OutputStream out = new FileOutputStream(tmp)) { get(url, out, size); }
                 if (tmp.length() != size) throw new IOException();
+                error = "无法核实安装包的完整性、版本或签名，已停止更新。";
                 verify(tmp, digest, version);
+                error = "无法保存安装包，请检查可用空间。";
                 if (!tmp.renameTo(verified)) throw new IOException();
                 done(this::offer);
-            } catch (Exception e) { failure("下载或校验失败。没有安装任何文件。"); }
+            } catch (Exception e) { failure(error); }
             finally { if (tmp != null) tmp.delete(); }
         });
     }

@@ -1,7 +1,7 @@
 'use strict';
 const app=document.getElementById('app'), overlay=document.getElementById('overlay');
 const native=window.Kitchen;
-const version=native?native.version():'1.1.0';
+const version=native?native.version():'1.1.1';
 const read=(k,v)=>{try{return JSON.parse(localStorage.getItem('ff.'+k))||v;}catch(e){return v;}};
 function save(k,v){try{localStorage.setItem('ff.'+k,JSON.stringify(v));}catch(e){notice('本机没有可用存储空间，进度未保存');}}
 let all=[], refs=[], byId={}, page='home', dish, hero=0, from=[], query='', method='', source='', maxRows=30;
