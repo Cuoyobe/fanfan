@@ -1,5 +1,6 @@
 """Assemble the offline catalogue and validate every record before packaging."""
 import json
+from photos import matcher
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -12,7 +13,32 @@ def read(name):
 def pack():
     dishes = read("fanfan") + read("htc") + read("hoc")
     ref = read("hoc_reference")
+    index = read("catalogue")
+    ingredients = read("ingredients")
+    photo = matcher(ingredients)
+    by_id = {d["id"]: d for d in dishes}
+    assert set(index) == set(by_id), "Update catalogue.json when adding recipes"
     seen = set()
+    titles = set()
+    for key, row in index.items():
+        d = by_id[key]
+        assert d["name"] == row["name"], key
+        d["photo"] = row["photo"]
+        d["pics"] = [photo(x) for x in d["ingredients"]]
+        if "merge" not in row:
+            for prefix, n in [("d", d["photo"]), *(("i", pic) for pic in d["pics"])]:
+                assert n >= 0 and (OUT.parent / f"{prefix}{n//49}.webp").is_file(), (key, prefix, n)
+        if "merge" in row:
+            dest = row["merge"]
+            assert dest != key and "merge" not in index[dest]
+            d["merge"] = dest
+            by_id[dest].setdefault("aliases", []).append(d["name"])
+        else:
+            if "display" in row:
+                d.setdefault("aliases", []).append(d["name"])
+                d["name"] = row["display"]
+            assert d["name"] not in titles, d["name"]
+            titles.add(d["name"])
     for d in dishes:
         assert d["id"] not in seen and d["method"] in METHODS, d["name"]
         seen.add(d["id"])
@@ -25,6 +51,10 @@ def pack():
             assert d["path"].endswith(".md") and ".." not in d["path"].split("/"), d["name"]
     data = {"dishes":dishes, "reference":ref}
     OUT.write_text(json.dumps(data,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
-    print(f"{len(dishes)} recipes, {len(ref)} references, {sum(len(d['steps']) for d in dishes)} cooking steps")
+    active = [d for d in dishes if "merge" not in d]
+    print(f"{len(active)} recipes, {len(dishes)-len(active)} legacy, {len(ref)} references, "
+          f"{sum(len(d['steps']) for d in active)} cooking steps, "
+          f"{sum('seconds' in s for d in active for s in d['steps'])} timers")
+    return data
 if __name__ == "__main__":
     pack()

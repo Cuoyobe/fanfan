@@ -49,12 +49,13 @@ public final class MainActivity extends Activity {
                 Uri u = request.getUrl();
                 String p = u.getPath();
                 if ("https".equals(u.getScheme()) && HOST.equals(u.getAuthority()) && p != null &&
-                        p.matches("/[a-z0-9_-]+[.](html|css|js|webp|json)")) {
-                    String type = p.endsWith(".css") ? "text/css" : p.endsWith(".js") ? "application/javascript"
+                        p.matches("/[a-z0-9_-]+[.](html|css|js|webp|json|woff2)")) {
+                    boolean font = p.endsWith(".woff2");
+                    String type = font ? "font/woff2" : p.endsWith(".css") ? "text/css" : p.endsWith(".js") ? "application/javascript"
                             : p.endsWith(".webp") ? "image/webp" : p.endsWith(".json") ? "application/json" : "text/html";
                     try {
                         WebResourceResponse response = new WebResourceResponse(type,
-                                p.endsWith(".webp") ? null : "UTF-8", getAssets().open(p.substring(1)));
+                                (font || p.endsWith(".webp")) ? null : "UTF-8", getAssets().open(p.substring(1)));
                         response.setResponseHeaders(java.util.Collections.singletonMap("Cache-Control", "no-store"));
                         return response;
                     } catch (IOException ignored) { }
@@ -137,6 +138,10 @@ public final class MainActivity extends Activity {
         }
         @JavascriptInterface public void elapsed(long until) {
             runOnUiThread(() -> KitchenAlarm.fire(MainActivity.this, until));
+        }
+        @JavascriptInterface public void stepFeedback() {
+            runOnUiThread(() -> web.performHapticFeedback(
+                    android.view.HapticFeedbackConstants.KEYBOARD_TAP));
         }
         @JavascriptInterface public void celebrate() {
             runOnUiThread(() -> KitchenAlarm.chime(MainActivity.this, true));
