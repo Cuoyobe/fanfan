@@ -34,9 +34,8 @@ def pack():
         assert d["name"] == row["name"], key
         d["photo"] = row["photo"]
         d["pics"] = [photo(x) for x in d["ingredients"]]
-        if "merge" not in row:
-            for prefix, n in [("d", d["photo"]), *(("i", pic) for pic in d["pics"])]:
-                assert n >= 0 and (OUT.parent / f"{prefix}{n//49}.webp").is_file(), (key, prefix, n)
+        for pic in d["pics"]:
+            assert pic >= 0 and (OUT.parent / f"i{pic//49}.webp").is_file(), (key, pic)
         if "merge" in row:
             dest = row["merge"]
             assert dest != key and "merge" not in index[dest]
@@ -63,6 +62,23 @@ def pack():
         if d["source"] != "ff":
             assert d["path"].endswith(".md") and ".." not in d["path"].split("/"), d["name"]
     assert set(detail) <= titles
+    # Each visible dish has one source. Keep the atlas order in the asset manifest.
+    sets = json.loads((ROOT / "docs/dish-images.json").read_text("utf8"))
+    covers = sets["food"]
+    assert len(covers) == len(set(covers)) == 9 and (OUT.parent / "food.webp").is_file()
+    singles = [name for sheet in sets["sheets"] for name in sheet]
+    assert len(singles) == len(set(singles)) == 576
+    assert set(singles).isdisjoint(covers + list(detail))
+    assert titles == set(covers + list(detail) + singles)
+    expected = set()
+    for d in dishes:
+        if "merge" in d:
+            continue
+        if d["name"] in covers:
+            d["cover"] = covers.index(d["name"])
+        elif d["name"] not in detail:
+            expected.add(f"dish{d['photo']}.webp")
+    assert expected == {file.name for file in OUT.parent.glob("dish*.webp")}, "Check dish files"
     data = {"dishes":dishes}
     OUT.write_text(json.dumps(data,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
     active = [d for d in dishes if "merge" not in d]

@@ -22,10 +22,10 @@ try {
  await checked(()=>document.querySelectorAll('.row').length>0&&!document.querySelector('.sheet'));
  await page.click('[data-action=back]');
  await page.click('[data-arg=lucky]');await page.click('.stop');
- for(const [width,height,dpr] of [[320,568,3.5],[384,700,1.25],[412,852,3],[540,780,2]]){
+ for(const [width,height,dpr] of [[320,568,3.5],[384,700,1.25],[412,852,3],[400,889,3.15],[540,780,2]]){
   await page.setViewportSize({width,height});
-  await page.evaluate(dpr=>{Object.defineProperty(window,'devicePixelRatio',{value:dpr,configurable:true});picker.item=all.find(d=>d.feature<0&&!(d.large>=0));page='lucky';draw()},dpr);
-  await checked(()=>document.querySelector('.rollpic').offsetWidth*window.devicePixelRatio<=165);
+  await page.evaluate(dpr=>{Object.defineProperty(window,'devicePixelRatio',{value:dpr,configurable:true});picker.item=all.find(d=>d.name==='水煮牛肉');page='lucky';draw()},dpr);
+  await checked(()=>document.querySelector('.rollpic').offsetWidth>=innerWidth*.70&&document.querySelector('.rollpic').offsetHeight>innerWidth*.40);
   await showTimer();
   await page.evaluate(()=>{window.card=document.querySelector('.stepcard');window.hold=document.querySelector('[data-action=advance]');window.top0=hold.getBoundingClientRect().top;nextAllowed=0;});
   const stable=async()=>checked(()=>document.querySelector('[data-action=advance]')===hold&&hold.getBoundingClientRect().top===top0&&document.elementFromPoint(hold.getBoundingClientRect().left+38,top0+24).closest('button')===hold&&getComputedStyle(hold).opacity==='1'&&hold.getBoundingClientRect().bottom<=innerHeight);

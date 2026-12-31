@@ -38,10 +38,20 @@ class CatalogueTest(unittest.TestCase):
         read_names = read('ingredients')
         for row in shown:
             self.assertTrue(all(0 <= v < len(read_names) for v in row['pics']), row['name'])
-        for prefix, count in [('d',14),('i',13)]:
-            for i in range(count):
-                content = (root / f'app/src/main/assets/{prefix}{i}.webp').read_bytes()
-                self.assertEqual(content[8:12], b'WEBP')
+        assets = root / 'app/src/main/assets'
+        for i in range(13):
+            self.assertEqual((assets / f'i{i}.webp').read_bytes()[8:12], b'WEBP')
+        self.assertEqual(len(list(assets.glob('dish*.webp'))), 576)
+        self.assertFalse(list(assets.glob('d[0-9]*.webp')))
+        for d in shown:
+            if 'cover' in d or 'large' in d:
+                continue
+            content = (assets / f"dish{d['photo']}.webp").read_bytes()
+            self.assertEqual(content[8:16], b'WEBPVP8 ')
+            width = int.from_bytes(content[26:28], 'little') & 0x3fff
+            height = int.from_bytes(content[28:30], 'little') & 0x3fff
+            self.assertEqual(width, height)
+            self.assertGreaterEqual(width, 280)
         from photos import matcher
         photo = matcher(read_names)
         for term, expect in [('酱汁部分 · 洋葱 2 个','洋葱'),('丸子部分 · 盐 3g','细盐'),

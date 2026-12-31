@@ -17,10 +17,10 @@ const skills = [
  ['空气炸锅','食材铺成一层，给热风留出流动的空间。'],
  ['看糖色','小火慢熬，颜色转琥珀色时留意余温，不要用手碰热糖。'],
  ['检查熟度','切开看蛋白和蛋黄是否都已凝固，未熟就继续加热。'],
- ['打发蛋白','提起打蛋器，蛋白留下短而直立的小尖角，就是干性发泡。']
+ ['打发蛋白','提起打蛋器，蛋白留下短而直立的小尖角，就是干性发泡。'],
+ ['卤油是什么','用花椒、辣椒、生姜等调味的油，能给卤汁增香。这一步别加成卤水汁或卤料包。']
 ].map(([title,body])=>({title,body}));
 function buyTip(d,i) { return d.buying[i]; }
-const names=['西红柿炒鸡蛋','简易红烧肉','清蒸鲈鱼','麻婆豆腐','家常炒鸡蛋','鸡蛋羹','酸辣土豆丝','蛋炒饭','凉拌黄瓜'];
 const chineseOrder=new Intl.Collator('zh-CN').compare;
 const sources={htc:'HowToCook',hoc:'CookLikeHOC',ff:'饭饭原创'};
 const urls={htc:'https://github.com/Anduin2017/HowToCook/blob/7263e6ed9a0defd0227151532afbd09a5cffa458/',hoc:'https://github.com/Gar-b-age/CookLikeHOC/blob/4d8e06812f501b8369bb9f00804141462f22bf7c/'};
@@ -30,7 +30,7 @@ function normalize(text){
   .replace(/洋柿子/g,'西红柿').replace(/炒蛋/g,'炒鸡蛋').replace(/青葱/g,'小葱');
 }
 function prepare(d){
- d.feature=names.indexOf(d.name);
+ d.feature=d.cover==null?-1:d.cover;
  d.sTitle=normalize(d.name);
  d.sTags=normalize([d.method,labels[d.method],d.category,sources[d.source],d.source==='hoc'?'老乡鸡':''].join('|'));
  d.sItems=normalize(d.ingredients.join('|'));
@@ -69,6 +69,7 @@ function skillAt(d,text){
      && !/腌(?:制|渍)?(?:好|过(?!夜)|完|后|的|期间|时|中|用|所)|擦掉|冲掉|腌汁|腌水|腌渍液|腌制[，,]?(?:再|然后)/.test(t))return 4;
  if(/鱼/.test(d.name)&&!/鱼头/.test(d.name)&&!/鱼头|黑膜和血污/.test(t)&&/清洗鱼|清理鱼|处理鱼|洗净鱼|去(?:掉|除)?(?:鱼鳃|鱼腮|内脏|黑膜)|刮鳞/.test(t)&&!/检查|腌好|熟鱼/.test(t))return 2;
  if(/(?:冷水|凉水)下锅焯|焯水去(?:除)?血沫|撇(?:掉|去|净)?.{0,5}[浮血]沫/.test(t)&&!/焯(?:过|好|完|水[后过的])/.test(t))return 3;
+ if(/^加入(?:[\d.]+克)?卤油[。！]?$/.test(t))return 16;
  if(/炒(?:出)?糖色|熬糖色|炒至.*焦糖色/.test(t))return 13;
  if(/(?:油温(?:升|达|加|至)|油(?:烧|加热|升温|热至)|烧油|热锅热油|[火锅]热油|^热油|加热.{0,4}油|成热|油.{0,8}(?:烧热|加热)|轻晃锅，让油铺满锅底)/.test(t)
     && !/淋|浇|流动的波纹|倒入蛋液|下入|放入|热油[拌浇]|油热后|油面.*波纹|酱油|蚝油|黄油|奶油/.test(t))return 0;
@@ -91,7 +92,7 @@ function planAdvice(d){
  // Prioritize heat and pressure over optional knife technique. No adjacent cards.
  const ids=d.steps.map(s=>skillAt(d,s.text));
  const chosen=[];
- for(const id of [10,2,4,0,3,1,5,8,13,11,12,14,15,6,7,9]){
+ for(const id of [10,16,2,4,0,3,1,5,8,13,11,12,14,15,6,7,9]){
    const i=ids.indexOf(id);
    if(i<0||chosen.some(j=>Math.abs(i-j)<2))continue;
    const message=id===4&&!/肉|鱼|虾|鸡|鸭|牛|猪|羊|排骨/.test(d.name+d.ingredients.join(''))

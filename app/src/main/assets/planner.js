@@ -42,7 +42,7 @@ function nextPreview(){
  // Decode one atlas ahead instead of holding the full catalogue in memory.
  if(next&&window.Image){
    p.preload=new window.Image();
-   p.preload.src=next.large>=0?'detail'+Math.floor(next.large/9)+'.webp':next.feature>=0?'food.webp':'d'+Math.floor(next.photo/49)+'.webp';
+   p.preload.src=dishPhoto(next).sheet+'.webp';
  }
 }
 function stopLoop(){
@@ -80,20 +80,10 @@ function settle(){
  save('recent',p.recent);
  feedback();refresh();
 }
-// Keep small atlas tiles at native resolution even on high-density phones.
-function tableSetting(d){
- const density=window.devicePixelRatio||1;
- const pixels=d.large>=0||d.feature>=0?405:164;
- const size=Math.min(160,Math.floor(pixels/density));
- const side=Math.min(44,Math.floor(134/density));
- const sides=Array.from(new Set(d.pics)).slice(0,2).map(id=>ingredientPic(d,d.pics.indexOf(id),'sidepic')).join('');
- return '<div class="place-setting '+(size<=86?'small-plate':'')+'" style="--dish:'+size+'px;--side:'+side+'px" aria-hidden="true">'+
-   '<div class="sides">'+sides+'</div><div class="plate">'+imageBox(d,'rollpic')+'</div><i class="sticks"></i></div>';
-}
 function luckyCard(){
  const d=picker.item;
  if(!d)return '';
- const inner=tableSetting(d)+'<div class="rollInfo"><strong>'+safe(d.name)+'</strong><small>'+labels[d.method]+' · '+d.ingredients.length+' 项备料 · '+d.steps.length+' 步</small></div>';
+ const inner=imageBox(d,'rollpic')+'<div class="rollInfo"><strong>'+safe(d.name)+'</strong><small>'+labels[d.method]+' · '+d.ingredients.length+' 项备料 · '+d.steps.length+' 步</small></div>';
  return picker.rolling?'<div class="ticket moving">'+inner+'</div>':btn('dish',inner,'ticket stopped',d.id);
 }
 function lucky(){

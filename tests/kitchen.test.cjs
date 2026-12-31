@@ -11,7 +11,7 @@ const {dishes}=JSON.parse(fs.readFileSync(path.join(base,'app/src/main/assets/re
 function boot(){
  let now=1700000000000;
  const calls=[], events={}, storage=new Map(), node={innerHTML:'',classList:{add(){},remove(){}},dataset:{},querySelector(){return null;}};
- const host={version:()=>'1.2.1',keepAwake(){},startTimer:(...args)=>calls.push(['start',...args]),
+ const host={version:()=>'1.2.2',keepAwake(){},startTimer:(...args)=>calls.push(['start',...args]),
   stopTimer:()=>calls.push(['stop']),elapsed:until=>calls.push(['elapsed',until]),
   celebrate:()=>calls.push(['finish']),checkUpdate:()=>calls.push(['update']),stepFeedback:()=>calls.push(['buzz'])};
  const ctx=vm.createContext({window:{crypto:require('node:crypto').webcrypto,Kitchen:host,scrollTo(){},scrollY:0},
@@ -33,7 +33,7 @@ test('full offline catalogue, names, ingredient aliases, techniques and sources'
  assert.equal(run("search(all,'','','hoc').length"),230);
  assert.equal(run('all.every(d=>sequence(d).length===d.steps.length+d.ingredients.length)'),true);
  assert.equal(run('all.every(d=>row(d).length>50)'),true);
- assert.equal(run('names.every(n=>all.some(d=>d.name===n))'),true);
+ assert.equal(run('all.filter(d=>d.feature>=0).length===9'),true);
  assert.match(run("buyTip(byId['ff-egg'],0)"),/裂纹/);
  assert.match(run("safe('<img src=x>')"),/^&lt;img/);
  assert.match(run("timeText(420)"),/^07:00$/);
@@ -171,7 +171,7 @@ test('step highlighting preserves text, quantity and escaping; drawings match ac
  for (const [t,k] of [['切成小块','chop'],['烧开水','boil'],['盖上锅盖','lid'],['翻炒均匀','fry'],['清洗小葱','rinse'],['不要加盐',''],['取出煮好的鸡蛋','lift'],['把腌好的鱼取出','lift'],['倒入糖醋汁','pour']]){
    assert.equal(run("analyzeStep({ingredients:[]},'"+t+"').scene"),k,t);
  }
- assert.equal(run("all.every(d=>{dish=d;return detail().includes(d.large>=0||d.feature>=0?'photo banner':'photo portrait')})"),true);
+ assert.equal(run("all.every(d=>{dish=d;return detail().includes('photo banner')})"),true);
 });
 test('every shopping card and every cooking card renders, including saved legacy routes',()=>{
  const {run}=boot();
@@ -288,7 +288,15 @@ test('method sheet, timer labels, compact picker cards and no retail search',()=
  assert.match(run('lucky()'),/制作简单/);
  assert.doesNotMatch(run('lucky()'),/道可选|所有做法|少步骤/);
  run('window.devicePixelRatio=3');
- assert.equal(run("all.every(d=>{picker.item=d;const size=Number(luckyCard().match(/--dish:(\\d+)px/)[1]);return size*3<=(d.large>=0||d.feature>=0?405:164)})"),true);
+ assert.equal(run("all.every(d=>{picker.item=d;return luckyCard().includes('photo rollpic')&&!luckyCard().includes('--dish:')})"),true);
  click('dish','ff-boil');click('start','prep');click('jump','7');
  assert.match(run('cook()'),/minusTime.+<svg.+加快半分钟.+addTime.+<svg.+再给半分钟/);
+});
+
+test('braising oil advice appears only on the relevant recipes and action',()=>{
+ const {run}=boot();
+ assert.equal(run("all.filter(d=>d.ingredients.some(i=>i.startsWith('卤油'))).length"),9);
+ assert.equal(run("all.filter(d=>d.ingredients.some(i=>i.startsWith('卤油'))).every(d=>{const i=d.ingredients.findIndex(x=>x.startsWith('卤油'));return d.notes.includes('卤油是')&&d.buying[i].includes('调味油')&&d.hints.filter(t=>t&&t[0]==='卤油是什么').length===1&&d.steps[d.hints.findIndex(t=>t&&t[0]==='卤油是什么')].text==='加入100克卤油。'})"),true);
+ assert.equal(run("skillAt({name:'卤鸡腿'},'滤去卤油。')"),-1);
+ assert.equal(run("skillAt({name:'卤鸡腿'},'加入卤料。')"),-1);
 });

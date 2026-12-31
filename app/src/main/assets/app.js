@@ -1,7 +1,7 @@
 'use strict';
 const app=document.getElementById('app'), overlay=document.getElementById('overlay');
 const native=window.Kitchen;
-const version=native?native.version():'1.2.1';
+const version=native?native.version():'1.2.2';
 const read=(k,v)=>{try{return JSON.parse(localStorage.getItem('ff.'+k))||v;}catch(e){return v;}};
 function save(k,v){try{localStorage.setItem('ff.'+k,JSON.stringify(v));}catch(e){notice('本机没有可用存储空间，进度未保存');}}
 let all=[], byId={}, page='home', dish, from=[], query='', method='', source='', maxRows=30;
@@ -51,13 +51,19 @@ function tabs(){
  btn('tab',icon(t[1],24)+'<span>'+t[2]+'</span>'+(t[0]==='list'&&basket.length?'<b></b>':''),page===t[0]?'active':'',t[0])).join('')+'</nav>';
 }
 function tile(index,sheet,cls,n=7){
- const pos=(v)=>(v*100/(n-1)).toFixed(4)+'%';
+ const pos=v=>n===1?'0%':(v*100/(n-1)).toFixed(4)+'%';
  return '<div class="photo '+cls+'" aria-hidden="true" style="--sheet:url('+sheet+'.webp);--grid:'+(100*n)+'%;--x:'+pos(index%n)+';--y:'+pos(Math.floor(index/n))+'"></div>';
 }
+// The original 27 covers share three 3x3 sheets. Other dishes decode independently.
+function dishPhoto(d){
+ if(d.merge)d=byId[d.merge];
+ if(d.large>=0)return {sheet:'detail'+Math.floor(d.large/9),index:d.large%9,grid:3};
+ if(d.feature>=0)return {sheet:'food',index:d.feature,grid:3};
+ return {sheet:'dish'+d.photo,index:0,grid:1};
+}
 function imageBox(d,cls=''){
- if(d.large>=0)return tile(d.large%9,'detail'+Math.floor(d.large/9),cls,3);
- if(d.feature>=0)return tile(d.feature,'food',cls,3);
- return tile(d.photo%49,'d'+Math.floor(d.photo/49),cls);
+ const {sheet,index,grid}=dishPhoto(d);
+ return tile(index,sheet,cls+(grid===1?' single':''),grid);
 }
 function ingredientPic(d,i,cls='mini'){
  const id=d.pics&&d.pics[i];
@@ -127,14 +133,8 @@ function ingredientList(d) {
 function attribution(d){return d.source==='ff'?'<small>饭饭原创 · 家庭版</small>':btn('original',sources[d.source]+' · 查看原文 '+icon('link',16),'plain',original(d.source,d.path));}
 function detail(){
  const d=dish, started=session&&(byId[session.id].merge||session.id)===d.id, cart=basket.includes(d.id);
- const large=d.large>=0||d.feature>=0;
- const density=window.devicePixelRatio||1, width=window.innerWidth||375;
- const wide=large&&(Math.min(680,width)-40)*density<585;
  const title='<h1 class="dish-name">'+safe(d.name)+'</h1><small class="meta">'+subtitle(d)+'</small>';
- // 176px originals get a compact portrait, never a full-width stretch.
- const size=Math.max(74,Math.min(large?174:132,Math.floor((large?410:171)/density),Math.round(width*(large ? .42 : .34))));
- const cover=wide?imageBox(d,'banner')+title:
-   '<div class="dish-summary" style="--portrait:'+size+'px">'+imageBox(d,'portrait')+'<div>'+title+'</div></div>';
+ const cover=imageBox(d,'banner')+title;
  return head('菜谱详情',heart(d))+cover+
  (d.warning?'<p class="warning">'+safe(d.warning)+'</p>':'')+
  (d.intro?'<p>'+safe(d.intro)+'</p>':'')+(d.notes?'<details '+(d.source==='hoc'?'open':'')+'><summary>制作前须知</summary><p>'+safe(d.notes)+'</p></details>':'')+

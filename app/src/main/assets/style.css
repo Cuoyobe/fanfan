@@ -201,22 +201,12 @@ main.lucky{padding-bottom:105px;padding-top:25px}
 .landed:before{transform:rotate(-1.2deg)}
 .landed:after{transform:rotate(1.3deg)}
 .ticket{display:block;border-radius:26px;overflow:hidden;width:100%;background:white;text-align:center;padding:9px;box-shadow:0 7px 22px #60370215;border:1px solid #f2e8da}
-/* A table setting keeps the ticket height constant across image resolutions. */
-.place-setting{height:235px;height:clamp(175px,30vh,242px);border-radius:19px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;background:linear-gradient(90deg,#ed996518 50%,transparent 50%) 0 0/28px 28px,linear-gradient(#ed996518 50%,transparent 50%) 0 0/28px 28px,#fff1dc}
-.plate{width:var(--dish);max-width:58%;padding:10px;box-sizing:content-box;background:linear-gradient(145deg,#fff,#f5e8d6);border-radius:50%;box-shadow:inset 0 1px 1px white,0 3px 0 #dec9ad,1px 8px 14px #81522242}
-.small-plate .plate{padding:16px;background:radial-gradient(circle closest-side,#fff 81%,#dfc39a 82%,#fffdf7 85%,#f5e7d1)}
-.small-plate .rollpic{box-shadow:0 0 0 3px #f8efdf,0 -2px 2px 3px #d3b99b}
-.small-plate .sides{left:10%}
-.small-plate .sticks{right:14%;max-height:147px}
-.rollpic,.sidepic{border-radius:50%;width:100%;padding-top:100%}
-.rollpic.photo:before,.sidepic.photo:before{transform:translateY(-50%) scale(1.02)}
-.sides{position:absolute;left:5.5%;width:var(--side);max-width:13%;}
-.sides .sidepic:first-child{left:-3px}
-.sides .sidepic:last-child{left:3px}
-.sidepic{margin:17px 0;box-shadow:0 0 0 4px #fffdf5,0 3px 0 4px #d5bfa2,0 6px 9px #9e7148aa}
-.sticks{position:absolute;right:9%;height:71%;max-height:175px;width:17px;transform:rotate(9deg)}
-.sticks:before,.sticks:after{content:"";position:absolute;top:0;bottom:0;left:0;width:6px;border-radius:3px;background:linear-gradient(#763a20 14%,#ffcf73 14%,#ffcf73 16%,#763a20 16%,#763a20 18%,#ffcf73 18%,#ffcf73 20%,transparent 20%),linear-gradient(90deg,#71341c,#bd7845 42%,#71361c);box-shadow:2px 3px 3px #753a1d42}
-.sticks:after{left:11px}
+/* Use the available card width regardless of the device's pixel density. */
+.rollpic{width:100%;height:0;padding-top:88%;border-radius:19px}
+@media(max-height:755px){.rollpic{padding-top:74%}}
+@media(max-height:660px){.rollpic{padding-top:63%}}
+@media(max-height:595px){.rollpic{padding-top:55%}}
+@media(orientation:landscape) and (max-height:540px){.rollpic{padding-top:46%}}
 .rollInfo{padding:15px 6px 12px}
 .rollInfo strong{font-size:24px;display:block;line-height:1.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rollInfo small{display:block;margin-top:5px;font-size:14px}
@@ -286,20 +276,14 @@ aside h3{font-size:16px}
  .timerbtn{min-width:71px;padding:0 9px;font-size:15px}
  .pickmodes button{padding:9px 11px}.rollInfo strong{font-size:22px}.pair button{font-size:16px}
 }
-@media(max-height:660px){.place-setting{height:177px}.pickmodes{margin:13px 0}.plate{max-width:51%}.step-header{margin:11px 0}.stepcard{padding-top:12px}.timer{margin-top:10px}}
+@media(max-height:660px){.pickmodes{margin:13px 0}.step-header{margin:11px 0}.stepcard{padding-top:12px}.timer{margin-top:10px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.confetti{display:none}}
 
 /* Keep the native photo crop instead of enlarging small atlas cells. */
-.dish-summary{display:flex;align-items:center;margin:2px 0 20px}
-.dish-summary>div:last-child{min-width:0;flex:1}
-.dish-summary .meta{margin:8px 0 0;line-height:1.7}
-.dish-summary .dish-name{font-size:25px}
-.portrait{width:124px;height:124px;width:var(--portrait,124px);height:var(--portrait,124px);flex:none;border-radius:22px;margin-right:17px}
-.photo.portrait:before,.photo.banner:before{transform:translateY(-50%) scale(1.025)}
+.photo.banner:before,.photo.rollpic:before{transform:translateY(-50%) scale(1.025)}
+.photo.single:before{transform:translateY(-50%)}
 .warning{padding:10px 13px;border-radius:14px;color:#8b491b;background:#fff1dd}
 .instruction strong{font-size:1.18em;font-weight:500;display:inline;vertical-align:baseline}
-.dish-summary .meta{font-size:13px}
-.dish-summary .meta em:last-child{display:block;font-size:0;margin:0}
 .instruction .verb{color:#bd4016;white-space:nowrap;display:inline-block;max-width:100%}
 .instruction .object{color:#24664b}
 .instruction .object:not(.wrap){white-space:nowrap}
@@ -336,7 +320,7 @@ aside h3{font-size:16px}
 @keyframes wok{0%,62%,100%{transform:none}20%{transform:translateY(2px) rotate(-1deg)}33%{transform:translate(-6px,-6px) rotate(5deg)}}
 @keyframes running{to{stroke-dashoffset:-68}}
 @keyframes bob{50%{transform:translateY(3px)}}
-@media(max-width:360px){.instruction{font-size:27px}.instruction.long{font-size:24px}.dish-summary .dish-name{font-size:22px}.portrait{margin-right:12px}}
+@media(max-width:360px){.instruction{font-size:27px}.instruction.long{font-size:24px}}
 @media(max-height:670px){.motion{height:126px}.stepbody{margin-top:0}}
 /* Android 10's original WebView does not understand clamp(). */
 .motion.compact{height:12vh;min-height:64px;max-height:118px;margin:0 auto}

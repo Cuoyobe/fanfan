@@ -134,6 +134,8 @@ def card(name, line, *, method=None, note='', intro='', scale=1):
     ingredients = [f'{item} {amount_text(n)} {unit}' if n else f'{item}（适量）'
                    for (item, unit), n in amounts.items()]
     remarks = []
+    if any(item.startswith('卤油 ') for item in ingredients):
+        remarks.append('卤油是给卤汁增香的调味油，含大豆油、花椒、辣椒、生姜等。卤料包和卤水汁不能直接当卤油用。\n')
     if factors:
         remarks.append('批量部分按原量的 ' + '、'.join(f'1/{amount_text(k)}' for k in sorted(factors)) + ' 折算，时间按实际熟度调整。')
     if re.search('预制|半成品|调理|料包|熟制|速冻|成品|熟鸡|熟肉|熟牛|熟猪|熟肥肠', line):
